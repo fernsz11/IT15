@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Schedule Audit";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-calendar-plus me-2"></i>Schedule Audit</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clipboard-data me-2"></i>Audit Details</div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Audit Type</label>
+                        <select name="AuditType" class="form-select" required>
+                            <option value="">-- Select --</option>
+                            <option>Internal</option><option>External</option><option>Compliance</option><option>Safety</option><option>Financial</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Audit Date</label>
+                        <input name="AuditDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Scope</label>
+                        <textarea name="Scope" class="form-control" rows="3" required maxlength="500" placeholder="Describe audit scope..."></textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Schedule</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,10 @@
+option batch abort
+option confirm off
+open ftp://site54726:Ck3%404M%2Bmz-8P@site54726.siteasp.net/ -passive=on
+cd /wwwroot
+put d:\IT15_deploy_temp\IT15_HotelSafe.dll
+put d:\IT15_deploy_temp\IT15_HotelSafe.pdb
+put d:\IT15_deploy_temp\IT15_HotelSafe.deps.json
+cd /wwwroot/wwwroot/css
+put d:\IT15_deploy_temp\wwwroot\css\site.css
+exit

@@ -1,0 +1,199 @@
+@model List<IT15_HotelSafe.Models.Inspection>
+@{
+    ViewData["Title"] = "Inspections";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    string? filterType = ViewBag.FilterType;
+    string? filterResult = ViewBag.FilterResult;
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-clipboard-check me-2"></i>Inspections</h2>
+    <div class="d-flex gap-2">
+        <a asp-action="DueInspections" class="btn btn-outline-warning btn-sm"><i class="bi bi-clock me-1"></i>Due Inspections</a>
+        <a asp-action="SafetyDashboard" class="btn btn-outline-info btn-sm"><i class="bi bi-shield-check me-1"></i>Safety Dashboard</a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Safety Officer") || User.IsInRole("Super Admin"))
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>New Inspection</a>
+        }
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option value="Safety" selected="@(filterType == "Safety")">Safety</option>
+                    <option value="Compliance" selected="@(filterType == "Compliance")">Compliance</option>
+                    <option value="Routine" selected="@(filterType == "Routine")">Routine</option>
+                    <option value="Emergency" selected="@(filterType == "Emergency")">Emergency</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="result" class="form-select form-select-sm">
+                    <option value="">All Results</option>
+                    <option value="Pass" selected="@(filterResult == "Pass")">Pass</option>
+                    <option value="Fail" selected="@(filterResult == "Fail")">Fail</option>
+                    <option value="Needs Attention" selected="@(filterResult == "Needs Attention")">Needs Attention</option>
+                    <option value="Conditional Pass" selected="@(filterResult == "Conditional Pass")">Conditional Pass</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-sticky-header mb-0">
+                    <thead>
+                        <tr><th>Date</th><th>Equipment</th><th>Type</th><th>Result</th><th class="d-hide-xs">Inspector</th><th class="d-hide-xs">Findings</th><th class="text-center">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model)
+                        {
+                            var rowClass = i.Result == "Fail" ? "row-status-critical" :
+                                           i.Result == "Needs Attention" ? "row-status-warning" :
+                                           i.Result == "Pass" ? "row-status-success" : "";
+                            <tr class="@rowClass">
+                                <td>@i.InspectionDate.ToString("MMM dd, yyyy")</td>
+                                <td><a asp-controller="Equipment" asp-action="Details" asp-route-id="@i.EquipmentID" class="text-decoration-none fw-semibold">@(i.Equipment?.EquipmentName ?? "—")</a></td>
+                                <td><span class="badge bg-secondary">@i.InspectionType</span></td>
+                                <td>
+                                    @{ var rClass = i.Result switch { "Pass" => "badge-pass", "Fail" => "badge-fail", _ => "badge-attention" }; }
+                                    <span class="badge @rClass">@i.Result</span>
+                                </td>
+                                <td class="d-hide-xs">@(i.Inspector?.FullName ?? "—")</td>
+                                <td class="d-hide-xs">@(i.Findings != null ? i.Findings[..Math.Min(50, i.Findings.Length)] : "—")</td>
+                                <td class="text-center">
+                                    <div class="dropdown action-dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@i.InspectionID"><i class="bi bi-eye text-primary"></i> View Details</a></li>
+                                            <li><a class="dropdown-item quick-view-trigger" href="#" data-url="/Inspection/Details/@i.InspectionID" data-title="Inspection — @(i.Equipment?.EquipmentName ?? "Equipment")"><i class="bi bi-window-sidebar text-info"></i> Quick View</a></li>
+                                            <li><hr class="dropdown-divider" /></li>
+                                            <li><a class="dropdown-item" asp-controller="Equipment" asp-action="Details" asp-route-id="@i.EquipmentID"><i class="bi bi-gear text-secondary"></i> View Equipment</a></li>
+                                            @if (i.Result == "Fail" || i.Result == "Needs Attention")
+                                            {
+                                                <li><a class="dropdown-item" asp-controller="Maintenance" asp-action="Create" asp-route-equipmentId="@i.EquipmentID"><i class="bi bi-wrench text-warning"></i> Schedule Repair</a></li>
+                                            }
+                                            @if (User.IsInRole("Admin") || User.IsInRole("Safety Officer") || User.IsInRole("Super Admin"))
+                                            {
+                                                <li><hr class="dropdown-divider" /></li>
+                                                <li><a class="dropdown-item" asp-action="Delete" asp-route-id="@i.InspectionID"><i class="bi bi-trash text-danger"></i> Archive</a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">Showing @Model.Count of @totalItems records — Page @currentPage of @totalPages</small>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-type="@filterType" asp-route-result="@filterResult"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @for (int p = 1; p <= totalPages; p++)
+                            {
+                                <li class="page-item @(p == currentPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-type="@filterType" asp-route-result="@filterResult">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-type="@filterType" asp-route-result="@filterResult"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-clipboard-check"></i></div>
+                <div class="empty-state-title">No inspections found</div>
+                <div class="empty-state-text">
+                    @if (!string.IsNullOrEmpty(filterType) || !string.IsNullOrEmpty(filterResult))
+                    {
+                        <span>Try adjusting your filters to see more results.</span>
+                    }
+                    else
+                    {
+                        <span>Start conducting inspections to ensure equipment safety and compliance.</span>
+                    }
+                </div>
+                @if (User.IsInRole("Admin") || User.IsInRole("Safety Officer") || User.IsInRole("Super Admin"))
+                {
+                    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>New Inspection</a>
+                }
+                @if (!string.IsNullOrEmpty(filterType) || !string.IsNullOrEmpty(filterResult))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-2"><i class="bi bi-x-lg me-1"></i>Clear Filters</a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Quick View Panel (#15) -->
+<div class="quick-view-backdrop" id="quickViewBackdrop"></div>
+<div class="quick-view-panel" id="quickViewPanel">
+    <div class="quick-view-header">
+        <strong id="quickViewTitle">Details</strong>
+        <button class="btn btn-sm btn-outline-light" id="quickViewClose"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="quick-view-body" id="quickViewBody">
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    </div>
+    <div class="quick-view-footer">
+        <a href="#" class="btn btn-sm btn-primary" id="quickViewFullLink"><i class="bi bi-box-arrow-up-right me-1"></i>Open Full Page</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.quick-view-trigger').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = this.getAttribute('data-url');
+                var title = this.getAttribute('data-title');
+                document.getElementById('quickViewTitle').textContent = title || 'Details';
+                document.getElementById('quickViewFullLink').href = url;
+                document.getElementById('quickViewBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+                document.getElementById('quickViewBackdrop').classList.add('show');
+                document.getElementById('quickViewPanel').classList.add('show');
+                fetch(url).then(function(r) { return r.text(); }).then(function(html) {
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var content = doc.querySelector('.main-content');
+                    document.getElementById('quickViewBody').innerHTML = content ? content.innerHTML : '<p class="text-muted">Could not load preview.</p>';
+                });
+            });
+        });
+        document.getElementById('quickViewClose').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+        document.getElementById('quickViewBackdrop').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+    </script>
+}

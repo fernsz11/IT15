@@ -1,0 +1,515 @@
+@model IT15_HotelSafe.Models.Equipment
+@{
+    ViewData["Title"] = Model.EquipmentName;
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h2 class="mb-0"><i class="bi bi-gear me-2"></i>@Model.EquipmentName</h2>
+        @{
+            var statusClass = Model.Status switch { "Active" => "badge-active", "Maintenance" => "badge-maintenance", "Damaged" => "badge-damaged", _ => "badge-retired" };
+        }
+        <span class="badge @statusClass">@Model.Status</span>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.EquipmentID" class="btn btn-sm btn-warning"><i class="bi bi-pencil me-1"></i>Edit</a>
+        }
+        <a asp-controller="Maintenance" asp-action="Create" asp-route-equipmentId="@Model.EquipmentID" asp-route-returnUrl="@Url.Action("Details", "Equipment", new { id = Model.EquipmentID })" class="btn btn-sm btn-primary">
+            <i class="bi bi-wrench me-1"></i>Schedule Maintenance
+        </a>
+        <a asp-controller="Inspection" asp-action="Create" asp-route-equipmentId="@Model.EquipmentID" asp-route-returnUrl="@Url.Action("Details", "Equipment", new { id = Model.EquipmentID })" class="btn btn-sm btn-info text-white">
+            <i class="bi bi-clipboard-check me-1"></i>Inspect
+        </a>
+        @if (Model.Status == "Active" || Model.Status == "Maintenance")
+        {
+            @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Operations Manager") || User.IsInRole("Maintenance Supervisor"))
+            {
+                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#markDamagedModal">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Mark as Damaged
+                </button>
+            }
+        }
+    </div>
+</div>
+
+<!-- Mark as Damaged Modal -->
+@if (Model.Status == "Active" || Model.Status == "Maintenance")
+{
+    <div class="modal fade" id="markDamagedModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-controller="Equipment" asp-action="MarkDamaged" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.EquipmentID" />
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Mark as Damaged</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Are you sure you want to mark <strong>@Model.EquipmentName</strong> as damaged?</p>
+                        <p class="text-muted small">This will move the equipment to the Replacement Cost Calculator for budgeting.</p>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Damage Notes <span class="text-muted fw-normal">(optional)</span></label>
+                            <textarea name="damageNotes" class="form-control" rows="3" placeholder="Describe the damage or reason..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-exclamation-triangle me-1"></i>Mark as Damaged</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- #4 Tab-Based Detail Layout -->
+<ul class="nav nav-tabs mb-0" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link active" data-bs-toggle="tab" href="#tabOverview"><i class="bi bi-info-circle me-1"></i>Overview</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#tabHistory">
+            <i class="bi bi-clock-history me-1"></i>History
+            <span class="badge bg-secondary ms-1">@(Model.Maintenance.Count + Model.Inspections.Count + Model.Incidents.Count)</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" data-bs-toggle="tab" href="#tabCosts"><i class="bi bi-calculator me-1"></i>Costs</a>
+    </li>
+</ul>
+
+<div class="tab-content border border-top-0 rounded-bottom bg-white p-4">
+    <!-- ===== TAB 1: OVERVIEW ===== -->
+    <div class="tab-pane fade show active" id="tabOverview">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header"><i class="bi bi-info-circle me-2"></i>Equipment Information</div>
+                    <div class="card-body">
+                        <table class="table table-borderless mb-0">
+                            <tr><th class="text-muted" style="width:40%">Category</th><td><span class="badge bg-secondary">@Model.Category</span></td></tr>
+                            <tr><th class="text-muted">Serial Number</th><td>@(Model.SerialNumber ?? "—")</td></tr>
+                            <tr><th class="text-muted">Purchase Date</th><td>@(Model.PurchaseDate?.ToString("MMM dd, yyyy") ?? "—")</td></tr>
+                            <tr><th class="text-muted">Condition</th><td>
+                                @if (Model.Condition != null)
+                                {
+                                    var condColor = Model.Condition switch { "Excellent" => "text-success", "Good" => "text-primary", "Fair" => "text-warning", _ => "text-danger" };
+                                    <span class="@condColor fw-bold">@Model.Condition</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td></tr>
+                            <tr><th class="text-muted">Location</th><td>@(Model.Location?.LocationName ?? "—")</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            @if (Model.SafetyEquipment != null)
+            {
+                <div class="col-md-6">
+                    <div class="card h-100 border-warning">
+                        <div class="card-header bg-warning text-dark"><i class="bi bi-shield-check me-2"></i>Safety Equipment Details</div>
+                        <div class="card-body">
+                            <table class="table table-borderless mb-0">
+                                <tr><th class="text-muted" style="width:40%">Type</th><td>@Model.SafetyEquipment.TypeName</td></tr>
+                                <tr><th class="text-muted">Status</th><td><span class="badge @(Model.SafetyEquipment.Status == "Active" ? "badge-active" : "badge-damaged")">@Model.SafetyEquipment.Status</span></td></tr>
+                                <tr><th class="text-muted">Expiry Date</th><td>@(Model.SafetyEquipment.ExpiryDate?.ToString("MMM dd, yyyy") ?? "—")</td></tr>
+                                <tr><th class="text-muted">Last Inspection</th><td>@(Model.SafetyEquipment.LastInspectionDate?.ToString("MMM dd, yyyy") ?? "Never")</td></tr>
+                                <tr><th class="text-muted">Next Inspection</th><td class="@(Model.SafetyEquipment.NextInspectionDate <= DateTime.Today ? "text-danger fw-bold" : "")">@Model.SafetyEquipment.NextInspectionDate.ToString("MMM dd, yyyy")</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="row g-3 mt-3">
+            <div class="col-md-4">
+                <div class="card text-center border-primary">
+                    <div class="card-body py-3">
+                        <div class="h3 fw-bold text-primary mb-0">@Model.Maintenance.Count</div>
+                        <small class="text-muted">Maintenance Records</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center border-info">
+                    <div class="card-body py-3">
+                        <div class="h3 fw-bold text-info mb-0">@Model.Inspections.Count</div>
+                        <small class="text-muted">Inspections</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center border-danger">
+                    <div class="card-body py-3">
+                        <div class="h3 fw-bold text-danger mb-0">@Model.Incidents.Count</div>
+                        <small class="text-muted">Incidents</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 2: HISTORY ===== -->
+    <div class="tab-pane fade" id="tabHistory">
+        <!-- Sub-tabs for history types -->
+        <ul class="nav nav-pills mb-3" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="pill" href="#histMaint"><i class="bi bi-wrench me-1"></i>Maintenance (@Model.Maintenance.Count)</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#histInsp"><i class="bi bi-clipboard-check me-1"></i>Inspections (@Model.Inspections.Count)</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#histInc"><i class="bi bi-exclamation-triangle me-1"></i>Incidents (@Model.Incidents.Count)</a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Maintenance History -->
+            <div class="tab-pane fade show active" id="histMaint">
+                @if (Model.Maintenance.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light"><tr><th>Type</th><th>Description</th><th>Scheduled</th><th>Completed</th><th>Assigned To</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var m in Model.Maintenance.OrderByDescending(x => x.ScheduledDate))
+                                {
+                                    <tr>
+                                        <td><span class="badge bg-secondary">@m.MaintenanceType</span></td>
+                                        <td>@m.Description</td>
+                                        <td>@m.ScheduledDate.ToString("MMM dd, yyyy")</td>
+                                        <td>@(m.CompletedDate?.ToString("MMM dd, yyyy") ?? "—")</td>
+                                        <td>@(m.AssignedUser?.FullName ?? "Unassigned")</td>
+                                        <td>
+                                            @{var mClass = m.Status switch { "Completed" => "badge-completed", "In Progress" => "badge-inprogress", "Cancelled" => "badge-cancelled", _ => "badge-scheduled" };}
+                                            <span class="badge @mClass">@m.Status</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-state-icon"><i class="bi bi-wrench"></i></div>
+                        <div class="empty-state-title">No Maintenance Records</div>
+                        <div class="empty-state-text">Schedule maintenance to keep this equipment in top condition.</div>
+                        <a asp-controller="Maintenance" asp-action="Create" asp-route-equipmentId="@Model.EquipmentID" asp-route-returnUrl="@Url.Action("Details", "Equipment", new { id = Model.EquipmentID })" class="btn btn-primary btn-sm mt-2">
+                            <i class="bi bi-plus-lg me-1"></i>Schedule Maintenance
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Inspection History -->
+            <div class="tab-pane fade" id="histInsp">
+                @if (Model.Inspections.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light"><tr><th>Type</th><th>Date</th><th>Result</th><th>Inspector</th><th>Findings</th></tr></thead>
+                            <tbody>
+                                @foreach (var i in Model.Inspections.OrderByDescending(x => x.InspectionDate))
+                                {
+                                    <tr>
+                                        <td>@i.InspectionType</td>
+                                        <td>@i.InspectionDate.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            @{var rClass = i.Result switch { "Pass" => "badge-pass", "Fail" => "badge-fail", _ => "badge-attention" };}
+                                            <span class="badge @rClass">@i.Result</span>
+                                        </td>
+                                        <td>@(i.Inspector?.FullName ?? "—")</td>
+                                        <td>@(i.Findings ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-state-icon"><i class="bi bi-clipboard-check"></i></div>
+                        <div class="empty-state-title">No Inspections Yet</div>
+                        <div class="empty-state-text">Run an inspection to track this equipment's compliance.</div>
+                        <a asp-controller="Inspection" asp-action="Create" asp-route-equipmentId="@Model.EquipmentID" asp-route-returnUrl="@Url.Action("Details", "Equipment", new { id = Model.EquipmentID })" class="btn btn-info btn-sm text-white mt-2">
+                            <i class="bi bi-plus-lg me-1"></i>New Inspection
+                        </a>
+                    </div>
+                }
+            </div>
+
+            <!-- Incident History -->
+            <div class="tab-pane fade" id="histInc">
+                @if (Model.Incidents.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead class="table-light"><tr><th>Date</th><th>Severity</th><th>Status</th><th>Description</th></tr></thead>
+                            <tbody>
+                                @foreach (var inc in Model.Incidents.OrderByDescending(x => x.IncidentDate))
+                                {
+                                    <tr>
+                                        <td>@inc.IncidentDate.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            @{var sClass = inc.Severity switch { "Minor" => "badge-minor", "Moderate" => "badge-moderate", "Major" => "badge-major", _ => "badge-critical" };}
+                                            <span class="badge @sClass">@inc.Severity</span>
+                                        </td>
+                                        <td>
+                                            @{var iClass = inc.Status switch { "Open" => "badge-open", "Under Investigation" => "badge-investigating", "Resolved" => "badge-resolved", _ => "badge-closed" };}
+                                            <span class="badge @iClass">@inc.Status</span>
+                                        </td>
+                                        <td>@inc.Description[..Math.Min(100, inc.Description.Length)]</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state py-4">
+                        <div class="empty-state-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                        <div class="empty-state-title">No Incidents Reported</div>
+                        <div class="empty-state-text">No safety incidents have been linked to this equipment.</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TAB 3: COSTS ===== -->
+    <div class="tab-pane fade" id="tabCosts">
+        @{
+            var costEstimate = ViewBag.CostEstimate as IT15_HotelSafe.Models.ViewModels.ReplacementCostDto;
+        }
+
+        @if (costEstimate != null && costEstimate.EstimatedMaxCost > 0)
+        {
+            var needsReplacement = Model.Status == "Damaged" || Model.Status == "Retired" || Model.Condition == "Poor" || Model.Condition == "Fair";
+            var urgencyClass = Model.Status == "Damaged" ? "danger" : Model.Condition == "Poor" ? "warning" : "info";
+            var urgencyLabel = Model.Status == "Damaged" ? "Urgent" : Model.Condition == "Poor" ? "High Priority" : Model.Status == "Retired" ? "Scheduled" : "Normal";
+            double equipmentAge = Model.PurchaseDate.HasValue ? (DateTime.Now - Model.PurchaseDate.Value).TotalDays / 365.25 : 0;
+
+            @if (needsReplacement)
+            {
+                <div class="alert alert-@urgencyClass d-flex align-items-center mb-3 py-2">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <div>
+                        <strong>Replacement @urgencyLabel</strong> —
+                        This equipment is marked as <strong>@Model.Status</strong>
+                        @if (Model.Condition != null)
+                        {
+                            <span> with <strong>@Model.Condition</strong> condition</span>
+                        }
+                        and may need to be replaced.
+                    </div>
+                </div>
+            }
+
+            <!-- Calculation Breakdown -->
+            <div class="row">
+                <div class="col-lg-7">
+                    <h6 class="fw-bold text-muted mb-3"><i class="bi bi-receipt me-1"></i>Cost Calculation Breakdown</h6>
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr>
+                                <td colspan="2" class="fw-semibold bg-light text-muted small text-uppercase">Step 1: Base Market Price</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">
+                                    Market price range for <strong>@costEstimate.Category</strong>
+                                    <br />
+                                    <small class="text-muted">
+                                        @if (!string.IsNullOrEmpty(costEstimate.PriceRangeSource))
+                                        {
+                                            <span>Source: @costEstimate.PriceRangeSource</span>
+                                        }
+                                        <span class="badge @(costEstimate.ConfidenceLevel == "High" ? "bg-success" : costEstimate.ConfidenceLevel == "Medium" ? "bg-warning text-dark" : "bg-secondary") ms-1">@costEstimate.ConfidenceLevel confidence</span>
+                                    </small>
+                                </td>
+                                <td class="text-end text-nowrap align-middle fw-semibold">₱@costEstimate.BaseMinPrice.ToString("N2") – ₱@costEstimate.BaseMaxPrice.ToString("N2")</td>
+                            </tr>
+
+                            <tr>
+                                <td colspan="2" class="fw-semibold bg-light text-muted small text-uppercase pt-3">Step 2: Condition Adjustment</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">
+                                    Current condition:
+                                    @{
+                                        var condBadge = (Model.Condition ?? "Unknown") switch
+                                        {
+                                            "Excellent" => "bg-success",
+                                            "Good" => "bg-primary",
+                                            "Fair" => "bg-warning text-dark",
+                                            "Poor" => "bg-danger",
+                                            _ => "bg-secondary"
+                                        };
+                                    }
+                                    <span class="badge @condBadge">@(Model.Condition ?? "Unknown")</span>
+                                    <br />
+                                    <small class="text-muted">
+                                        @switch (Model.Condition)
+                                        {
+                                            case "Excellent":
+                                                <span>10% reduction (near-new replacement value)</span>
+                                                break;
+                                            case "Good":
+                                                <span>25% reduction (standard depreciation)</span>
+                                                break;
+                                            case "Fair":
+                                                <span>40% reduction (significant wear)</span>
+                                                break;
+                                            case "Poor":
+                                                <span>50% reduction (heavy wear, immediate replacement)</span>
+                                                break;
+                                            default:
+                                                <span>25% reduction (default estimate)</span>
+                                                break;
+                                        }
+                                    </small>
+                                </td>
+                                <td class="text-end text-nowrap align-middle text-danger fw-semibold">−@costEstimate.ConditionAdjustment.ToString("F0")%</td>
+                            </tr>
+
+                            <tr>
+                                <td colspan="2" class="fw-semibold bg-light text-muted small text-uppercase pt-3">Step 3: Age / Depreciation</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">
+                                    @if (Model.PurchaseDate.HasValue)
+                                    {
+                                        <span>Purchased: @Model.PurchaseDate.Value.ToString("MMM dd, yyyy")</span>
+                                        <br />
+                                        <small class="text-muted">Age: @equipmentAge.ToString("F1") years — @("10% per year depreciation, 20% minimum residual")</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Purchase date unknown — no depreciation applied</span>
+                                    }
+                                </td>
+                                <td class="text-end text-nowrap align-middle text-danger fw-semibold">
+                                    @if (costEstimate.DepreciationAdjustment > 0)
+                                    {
+                                        <span>−@costEstimate.DepreciationAdjustment.ToString("F0")%</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">0%</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            <tr class="border-top border-2">
+                                <td colspan="2" class="fw-semibold bg-light text-muted small text-uppercase pt-3">Estimated Replacement Cost</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">
+                                    <span class="fw-bold">Total estimated cost to replace this equipment</span>
+                                    <br />
+                                    <small class="text-muted">= Base Price × (1 − @costEstimate.ConditionAdjustment.ToString("F0")%) × (1 − @costEstimate.DepreciationAdjustment.ToString("F0")%)</small>
+                                </td>
+                                <td class="text-end text-nowrap align-middle">
+                                    <span class="h5 fw-bold text-success mb-0">₱@costEstimate.EstimatedMinCost.ToString("N2")</span>
+                                    <span class="text-muted mx-1">–</span>
+                                    <span class="h5 fw-bold text-danger mb-0">₱@costEstimate.EstimatedMaxCost.ToString("N2")</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Summary Card -->
+                <div class="col-lg-5">
+                    <div class="card bg-light border-0 h-100">
+                        <div class="card-body">
+                            <h6 class="fw-bold mb-3"><i class="bi bi-clipboard-data me-1"></i>Quick Summary</h6>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Equipment</span>
+                                <span class="fw-semibold small">@Model.EquipmentName</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Category</span>
+                                <span class="badge bg-secondary">@Model.Category</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Status</span>
+                                @{
+                                    var sumStatusClass = Model.Status switch { "Active" => "badge-active", "Maintenance" => "badge-maintenance", "Damaged" => "badge-damaged", _ => "badge-retired" };
+                                }
+                                <span class="badge @sumStatusClass">@Model.Status</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Condition</span>
+                                <span class="badge @condBadge">@(Model.Condition ?? "Unknown")</span>
+                            </div>
+                            @if (Model.PurchaseDate.HasValue)
+                            {
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted small">Equipment Age</span>
+                                    <span class="fw-semibold small">@equipmentAge.ToString("F1") years</span>
+                                </div>
+                            }
+                            <hr class="my-2" />
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted small">Condition Adj.</span>
+                                <span class="text-danger fw-semibold small">−@costEstimate.ConditionAdjustment.ToString("F0")%</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted small">Depreciation Adj.</span>
+                                <span class="text-danger fw-semibold small">−@costEstimate.DepreciationAdjustment.ToString("F0")%</span>
+                            </div>
+                            <hr class="my-2" />
+                            <div class="text-center py-2">
+                                <div class="text-muted small mb-1">Estimated Replacement Cost</div>
+                                <div class="h4 fw-bold mb-0">
+                                    <span class="text-success">₱@costEstimate.EstimatedMinCost.ToString("N2")</span>
+                                    <span class="text-muted mx-1">–</span>
+                                    <span class="text-danger">₱@costEstimate.EstimatedMaxCost.ToString("N2")</span>
+                                </div>
+                            </div>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Super Admin"))
+                            {
+                                <div class="mt-2 text-center">
+                                    <a asp-controller="PriceManagement" asp-action="Create" asp-route-category="@Model.Category" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-pencil me-1"></i>Update Price Data
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-calculator"></i></div>
+                <div class="empty-state-title">No Price Data Available</div>
+                <div class="empty-state-text">Add price range data for <strong>@Model.Category</strong> equipment to enable cost estimation.</div>
+                @if (User.IsInRole("Admin") || User.IsInRole("Super Admin") || User.IsInRole("Maintenance Supervisor"))
+                {
+                    <a asp-controller="PriceManagement" asp-action="Create" asp-route-category="@Model.Category" class="btn btn-sm btn-primary mt-2">
+                        <i class="bi bi-plus-lg me-1"></i>Add Price Range
+                    </a>
+                }
+                <a asp-controller="PriceManagement" asp-action="Browse" asp-route-category="@Model.Category" class="btn btn-sm btn-outline-secondary mt-2">
+                    <i class="bi bi-list me-1"></i>Browse Price List
+                </a>
+            </div>
+        }
+    </div>
+</div>

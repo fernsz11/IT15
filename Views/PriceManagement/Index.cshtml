@@ -1,0 +1,169 @@
+@model IT15_HotelSafe.Models.ViewModels.PriceManagementIndexViewModel
+@{
+    ViewData["Title"] = "Equipment Price Management";
+}
+
+<div class="page-header">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-currency-exchange me-2"></i>Equipment Price Management</h2>
+        <small class="text-muted">Manage equipment price ranges for cost estimation</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Statistics" class="btn btn-sm btn-outline-info"><i class="bi bi-bar-chart me-1"></i>Statistics</a>
+        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor"))
+        {
+            <a asp-action="Create" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Price Range</a>
+        }
+        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+        {
+            <a asp-action="BulkImport" class="btn btn-sm btn-outline-success"><i class="bi bi-upload me-1"></i>Import CSV</a>
+        }
+        <a asp-action="Export" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>Export All</a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    @foreach (var cat in Model.Categories)
+    {
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="fw-bold mb-0">@cat.Category</h6>
+                        <span class="badge bg-primary rounded-pill">@cat.Count</span>
+                    </div>
+                    <p class="text-muted small mb-1">
+                        Avg: <span class="fw-semibold text-success">₱@cat.AverageMin.ToString("N0")</span> –
+                        <span class="fw-semibold text-danger">₱@cat.AverageMax.ToString("N0")</span>
+                    </p>
+                    <p class="text-muted small mb-2">
+                        <i class="bi bi-clock me-1"></i>@(cat.LastUpdated?.ToString("MMM dd, yyyy") ?? "—")
+                    </p>
+                    <div class="d-flex gap-1">
+                        <a asp-action="Browse" asp-route-category="@cat.Category" class="btn btn-sm btn-outline-primary flex-fill">View</a>
+                        <a asp-action="Export" asp-route-category="@cat.Category" class="btn btn-sm btn-outline-secondary" title="Export"><i class="bi bi-download"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    @if (!Model.Categories.Any())
+    {
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="bi bi-info-circle me-2"></i>No price data yet.
+                <a asp-action="Create" class="alert-link">Add your first price range</a>.
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Tab Navigation by Category -->
+@if (Model.AllPriceRanges.Any())
+{
+    <div class="card shadow-sm">
+        <div class="card-header p-0">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                @{int tabIdx = 0;}
+                @foreach (var cat in Model.Categories)
+                {
+                    <li class="nav-item">
+                        <a class="nav-link @(tabIdx == 0 ? "active" : "")" data-bs-toggle="tab" href="#cat-@tabIdx" role="tab">
+                            @cat.Category <span class="badge bg-secondary ms-1">@cat.Count</span>
+                        </a>
+                    </li>
+                    tabIdx++;
+                }
+            </ul>
+        </div>
+        <div class="card-body p-0">
+            <!-- Search -->
+            <div class="p-3 border-bottom">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="priceSearchInput" placeholder="Search equipment type, brand...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content">
+                @{tabIdx = 0;}
+                @foreach (var cat in Model.Categories)
+                {
+                    var catItems = Model.AllPriceRanges.Where(p => p.Category == cat.Category).ToList();
+                    <div class="tab-pane fade @(tabIdx == 0 ? "show active" : "")" id="cat-@tabIdx" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm mb-0 price-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Equipment Type</th>
+                                        <th>Brand</th>
+                                        <th>Condition</th>
+                                        <th class="text-end">Min Price</th>
+                                        <th class="text-end">Max Price</th>
+                                        <th>Source</th>
+                                        <th>Last Updated</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var p in catItems.OrderBy(x => x.EquipmentType))
+                                    {
+                                        var isStale = (DateTime.Now - p.LastUpdated).TotalDays > 180;
+                                        <tr class="price-row @(isStale ? "table-warning" : "")" title="@(isStale ? "Price not updated in over 6 months" : "")">
+                                            <td class="fw-semibold">@p.EquipmentType</td>
+                                            <td>@(p.Brand ?? "—")</td>
+                                            <td><span class="badge @(p.Condition == "New" ? "bg-success" : p.Condition == "Refurbished" ? "bg-info" : "bg-secondary")">@p.Condition</span></td>
+                                            <td class="text-end text-success fw-semibold">₱@p.MinPrice.ToString("N2")</td>
+                                            <td class="text-end text-danger fw-semibold">₱@p.MaxPrice.ToString("N2")</td>
+                                            <td>
+                                                <span class="text-muted small" title="@p.Source">@(p.Source != null && p.Source.Length > 20 ? p.Source[..20] + "…" : p.Source ?? "—")</span>
+                                            </td>
+                                            <td class="small">
+                                                @p.LastUpdated.ToString("MMM dd, yyyy")
+                                                @if (isStale)
+                                                {
+                                                    <i class="bi bi-exclamation-triangle text-warning ms-1" title="Stale pricing"></i>
+                                                }
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="btn-group btn-group-sm">
+                                                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor"))
+                                                    {
+                                                        <a asp-action="Edit" asp-route-id="@p.PriceRangeID" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                                    }
+                                                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                                                    {
+                                                        <a asp-action="Delete" asp-route-id="@p.PriceRangeID" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    tabIdx++;
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Client-side search filter
+        document.getElementById('priceSearchInput')?.addEventListener('input', function () {
+            var term = this.value.toLowerCase();
+            document.querySelectorAll('.price-row').forEach(function (row) {
+                var text = row.textContent.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        });
+    </script>
+}

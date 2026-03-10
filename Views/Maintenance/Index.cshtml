@@ -1,0 +1,324 @@
+@model List<IT15_HotelSafe.Models.Maintenance>
+@{
+    ViewData["Title"] = "Maintenance Management";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    string? filterStatus = ViewBag.FilterStatus;
+    string? filterType = ViewBag.FilterType;
+    int? filterAssignedTo = ViewBag.FilterAssignedTo;
+
+    var overdue = Model.Where(m => m.Status == "Scheduled" && m.ScheduledDate < DateTime.Today).ToList();
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-wrench me-2"></i>Maintenance Management</h2>
+    <div class="d-flex gap-2">
+        <!-- #9 Export -->
+        <div class="export-toolbar">
+            <a href="@Url.Action("ExportCsv", "Maintenance", new { status = filterStatus, type = filterType })" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV</a>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+        <a asp-action="Calendar" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar3 me-1"></i>Calendar View</a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor") || User.IsInRole("Operations Manager") || User.IsInRole("Super Admin"))
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Maintenance</a>
+        }
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option value="Preventive" selected="@(filterType == "Preventive")">Preventive</option>
+                    <option value="Corrective" selected="@(filterType == "Corrective")">Corrective</option>
+                    <option value="Emergency" selected="@(filterType == "Emergency")">Emergency</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="Scheduled" selected="@(filterStatus == "Scheduled")">Scheduled</option>
+                    <option value="In Progress" selected="@(filterStatus == "In Progress")">In Progress</option>
+                    <option value="Completed" selected="@(filterStatus == "Completed")">Completed</option>
+                    <option value="Cancelled" selected="@(filterStatus == "Cancelled")">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="assignedTo" class="form-select form-select-sm" asp-items="@ViewBag.Technicians">
+                    <option value="">All Technicians</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Overdue Alert -->
+@if (overdue.Any())
+{
+    <div class="alert alert-danger d-flex align-items-center">
+        <i class="bi bi-exclamation-triangle-fill me-2" style="font-size:1.2rem;"></i>
+        <div>
+            <strong>@overdue.Count overdue maintenance task(s)!</strong> These require immediate attention.
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-sticky-header mb-0">
+                    <thead>
+                        <tr><th><input type="checkbox" class="bulk-check" id="checkAll" title="Select all"></th><th>Equipment</th><th>Type</th><th class="d-hide-xs">Description</th><th>Scheduled</th><th class="d-hide-xs">Assigned To</th><th>Status</th><th class="text-center">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model)
+                        {
+                            var isOverdue = m.Status == "Scheduled" && m.ScheduledDate < DateTime.Today;
+                            var rowClass = isOverdue ? "row-status-overdue" :
+                                           m.Status == "In Progress" ? "row-status-warning" :
+                                           m.Status == "Completed" ? "row-status-success" : "";
+                            <tr class="@rowClass">
+                                <td><input type="checkbox" class="bulk-check bulk-item" value="@m.MaintenanceID"></td>
+                                <td><a href="@Url.Action("Details","Equipment", new { id = m.EquipmentID })" class="text-decoration-none fw-semibold">@(m.Equipment?.EquipmentName ?? "—")</a></td>
+                                <td><span class="badge bg-secondary">@m.MaintenanceType</span></td>
+                                <td class="d-hide-xs">@m.Description[..Math.Min(60, m.Description.Length)]...</td>
+                                <td>
+                                    @m.ScheduledDate.ToString("MMM dd, yyyy")
+                                    @if (isOverdue)
+                                    {
+                                        <span class="badge bg-danger ms-1">OVERDUE</span>
+                                    }
+                                </td>
+                                <td class="d-hide-xs">@(m.AssignedUser?.FullName ?? "Unassigned")</td>
+                                <td>
+                                    @{
+                                        var sc = m.Status switch { "Completed" => "badge-completed", "In Progress" => "badge-inprogress", "Cancelled" => "badge-cancelled", _ => "badge-scheduled" };
+                                    }
+                                    <span class="badge @sc inline-status-badge" data-id="@m.MaintenanceID" data-entity="maintenance" title="Click to change status">@m.Status</span>
+                                    <div class="status-progress">
+                                        @{
+                                            var s1 = isOverdue ? "danger" : "completed";
+                                            var s2 = m.Status == "In Progress" ? "current" : m.Status == "Completed" ? "completed" : "";
+                                            var s3 = m.Status == "Completed" ? "completed" : "";
+                                        }
+                                        <div class="step @s1"></div>
+                                        <div class="step @s2"></div>
+                                        <div class="step @s3"></div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="dropdown action-dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="@Url.Action("Details","Maintenance", new { id = m.MaintenanceID })"><i class="bi bi-eye text-primary"></i> View Details</a></li>
+                                            <li><a class="dropdown-item quick-view-trigger" href="#" data-url="/Maintenance/Details/@m.MaintenanceID" data-title="@(m.Equipment?.EquipmentName ?? "Maintenance") — @m.MaintenanceType"><i class="bi bi-window-sidebar text-info"></i> Quick View</a></li>
+                                            <li><hr class="dropdown-divider" /></li>
+                                            <li><a class="dropdown-item" href="@Url.Action("Details","Equipment", new { id = m.EquipmentID })"><i class="bi bi-gear text-secondary"></i> View Equipment</a></li>
+                                            @if (User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor") || User.IsInRole("Super Admin"))
+                                            {
+                                                <li><hr class="dropdown-divider" /></li>
+                                                <li><a class="dropdown-item" href="@Url.Action("Delete","Maintenance", new { id = m.MaintenanceID })"><i class="bi bi-trash text-danger"></i> Archive</a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">Showing @Model.Count of @totalItems records — Page @currentPage of @totalPages</small>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-status="@filterStatus" asp-route-type="@filterType" asp-route-assignedTo="@filterAssignedTo"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                <li class="page-item @(i == currentPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-status="@filterStatus" asp-route-type="@filterType" asp-route-assignedTo="@filterAssignedTo">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-status="@filterStatus" asp-route-type="@filterType" asp-route-assignedTo="@filterAssignedTo"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-wrench"></i></div>
+                <div class="empty-state-title">No maintenance records found</div>
+                <div class="empty-state-text">
+                    @if (!string.IsNullOrEmpty(filterStatus) || !string.IsNullOrEmpty(filterType))
+                    {
+                        <span>Try adjusting your filters to see more results.</span>
+                    }
+                    else
+                    {
+                        <span>Schedule your first maintenance task to keep equipment running smoothly.</span>
+                    }
+                </div>
+                @if (User.IsInRole("Admin") || User.IsInRole("Maintenance Supervisor") || User.IsInRole("Operations Manager") || User.IsInRole("Super Admin"))
+                {
+                    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Maintenance</a>
+                }
+                @if (!string.IsNullOrEmpty(filterStatus) || !string.IsNullOrEmpty(filterType))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-2"><i class="bi bi-x-lg me-1"></i>Clear Filters</a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- #5 Bulk Action Bar -->
+<div class="bulk-action-bar" id="bulkBar">
+    <i class="bi bi-check2-square"></i>
+    <span><strong id="bulkCount">0</strong> selected</span>
+    <form method="post" asp-action="BulkUpdateStatus" class="d-flex gap-2 ms-auto" id="bulkForm">
+        @Html.AntiForgeryToken()
+        <div id="bulkHiddenIds"></div>
+        <select name="newStatus" class="form-select form-select-sm" style="width:auto;">
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+        <button type="submit" class="btn btn-light btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Update</button>
+    </form>
+    <button class="btn btn-outline-light btn-sm" onclick="clearBulk()"><i class="bi bi-x-lg"></i></button>
+</div>
+
+<!-- #6 Inline Status Popover (shared) -->
+<div class="inline-status-popover" id="statusPopover">
+    <button class="status-option" data-val="Scheduled"><span class="badge badge-scheduled">Scheduled</span></button>
+    <button class="status-option" data-val="In Progress"><span class="badge badge-inprogress">In Progress</span></button>
+    <button class="status-option" data-val="Completed"><span class="badge badge-completed">Completed</span></button>
+    <button class="status-option" data-val="Cancelled"><span class="badge badge-cancelled">Cancelled</span></button>
+</div>
+
+<!-- Quick View Panel (#15) -->
+<div class="quick-view-backdrop" id="quickViewBackdrop"></div>
+<div class="quick-view-panel" id="quickViewPanel">
+    <div class="quick-view-header">
+        <strong id="quickViewTitle">Details</strong>
+        <button class="btn btn-sm btn-outline-light" id="quickViewClose"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="quick-view-body" id="quickViewBody">
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    </div>
+    <div class="quick-view-footer">
+        <a href="#" class="btn btn-sm btn-primary" id="quickViewFullLink"><i class="bi bi-box-arrow-up-right me-1"></i>Open Full Page</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Quick View
+        document.querySelectorAll('.quick-view-trigger').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = this.getAttribute('data-url');
+                var title = this.getAttribute('data-title');
+                document.getElementById('quickViewTitle').textContent = title || 'Details';
+                document.getElementById('quickViewFullLink').href = url;
+                document.getElementById('quickViewBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+                document.getElementById('quickViewBackdrop').classList.add('show');
+                document.getElementById('quickViewPanel').classList.add('show');
+                fetch(url).then(function(r) { return r.text(); }).then(function(html) {
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var content = doc.querySelector('.main-content');
+                    document.getElementById('quickViewBody').innerHTML = content ? content.innerHTML : '<p class="text-muted">Could not load preview.</p>';
+                });
+            });
+        });
+        document.getElementById('quickViewClose').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+        document.getElementById('quickViewBackdrop').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+
+        // #5 Bulk Actions
+        var checkAll = document.getElementById('checkAll');
+        var bulkItems = document.querySelectorAll('.bulk-item');
+        var bulkBar = document.getElementById('bulkBar');
+
+        checkAll?.addEventListener('change', function() {
+            bulkItems.forEach(function(cb) { cb.checked = checkAll.checked; });
+            updateBulkBar();
+        });
+        bulkItems.forEach(function(cb) { cb.addEventListener('change', updateBulkBar); });
+
+        function updateBulkBar() {
+            var checked = document.querySelectorAll('.bulk-item:checked');
+            document.getElementById('bulkCount').textContent = checked.length;
+            bulkBar.classList.toggle('show', checked.length > 0);
+            // populate hidden ids
+            var container = document.getElementById('bulkHiddenIds');
+            container.innerHTML = '';
+            checked.forEach(function(cb) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'ids'; inp.value = cb.value;
+                container.appendChild(inp);
+            });
+        }
+        function clearBulk() {
+            checkAll.checked = false;
+            bulkItems.forEach(function(cb) { cb.checked = false; });
+            updateBulkBar();
+        }
+
+        // #6 Inline Status Update
+        var popover = document.getElementById('statusPopover');
+        var activeStatusTarget = null;
+        document.querySelectorAll('.inline-status-badge[data-entity="maintenance"]').forEach(function(badge) {
+            badge.addEventListener('click', function(e) {
+                e.stopPropagation();
+                activeStatusTarget = this;
+                var rect = this.getBoundingClientRect();
+                popover.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+                popover.style.left = (rect.left + window.scrollX) + 'px';
+                popover.classList.toggle('show');
+            });
+        });
+        document.querySelectorAll('#statusPopover .status-option').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (!activeStatusTarget) return;
+                var id = activeStatusTarget.getAttribute('data-id');
+                var newStatus = this.getAttribute('data-val');
+                fetch('/Maintenance/QuickUpdateStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: parseInt(id), status: newStatus })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (d.success) { location.reload(); }
+                    else { alert(d.message || 'Update failed'); }
+                });
+                popover.classList.remove('show');
+            });
+        });
+        document.addEventListener('click', function() { popover.classList.remove('show'); });
+    </script>
+}

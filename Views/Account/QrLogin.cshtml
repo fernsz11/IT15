@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "QR Login";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>HotelSafe - QR Login</title>
+    <link rel="icon" type="image/png" href="/images/logo.png" />
+    <link rel="stylesheet" href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <style>
+        :root { --hs-primary: #1a237e; --hs-secondary: #283593; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; font-family: 'Segoe UI', sans-serif; }
+        .qr-card { background: #fff; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); padding: 30px 24px; max-width: 400px; width: 100%; }
+        .btn-primary-custom { background: linear-gradient(135deg, var(--hs-primary), var(--hs-secondary)); color: #fff; border: none; }
+        .btn-primary-custom:hover { color: #fff; opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="qr-card">
+        <div class="text-center mb-4">
+            <img src="/images/logo.png" alt="HotelSafe" style="width: 60px; height: 60px; object-fit: contain;" />
+            <h5 class="fw-bold mt-2" style="color: var(--hs-primary);">HotelSafe QR Login</h5>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger text-center small">
+                <i class="bi bi-exclamation-triangle me-1"></i>@ViewBag.Error
+            </div>
+        }
+        else
+        {
+            <p class="text-muted small text-center mb-3">
+                Enter your username and the 6-digit code from your authenticator app to sign in on your desktop.
+            </p>
+
+            <div id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" id="qrUsername" class="form-control" placeholder="Enter your username" autofocus autocomplete="username" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small">Authenticator Code</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                        <input type="text" id="qrCode" class="form-control text-center" placeholder="000000"
+                               maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+                               style="font-size: 1.2rem; letter-spacing: 0.3rem;" />
+                    </div>
+                </div>
+
+                <div id="qrError" class="alert alert-danger small d-none"></div>
+
+                <button type="button" onclick="verifyQrLogin()" id="verifyBtn" class="btn btn-primary-custom w-100 fw-semibold py-2">
+                    <i class="bi bi-check-circle me-1"></i> Verify & Sign In
+                </button>
+            </div>
+
+            <div id="successMsg" class="d-none text-center py-4">
+                <i class="bi bi-check-circle-fill" style="font-size: 3rem; color: #198754;"></i>
+                <h5 class="fw-bold mt-3" style="color: #198754;">Verified!</h5>
+                <p class="text-muted small">You are now signed in on your desktop. You can close this page.</p>
+            </div>
+        }
+    </div>
+
+    <script>
+        var token = '@Html.Raw(ViewBag.Token ?? "")';
+
+        function verifyQrLogin() {
+            var username = document.getElementById('qrUsername').value.trim();
+            var code = document.getElementById('qrCode').value.trim();
+            var errorEl = document.getElementById('qrError');
+            var btn = document.getElementById('verifyBtn');
+
+            if (!username || !code) {
+                errorEl.textContent = 'Please enter both username and code.';
+                errorEl.classList.remove('d-none');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Verifying...';
+            errorEl.classList.add('d-none');
+
+            fetch('/Account/QrLoginVerify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token: token, username: username, code: code })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('loginForm').classList.add('d-none');
+                    document.getElementById('successMsg').classList.remove('d-none');
+                } else {
+                    errorEl.textContent = data.message;
+                    errorEl.classList.remove('d-none');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Verify & Sign In';
+                }
+            })
+            .catch(function() {
+                errorEl.textContent = 'Something went wrong. Please try again.';
+                errorEl.classList.remove('d-none');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Verify & Sign In';
+            });
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('qrCode')?.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') verifyQrLogin();
+        });
+        document.getElementById('qrUsername')?.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') document.getElementById('qrCode').focus();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+@model IT15_HotelSafe.Models.ViewModels.PriceStatisticsViewModel
+@{
+    ViewData["Title"] = "Price Statistics";
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+        <span class="h4 fw-bold mb-0"><i class="bi bi-bar-chart me-2"></i>Price Statistics</span>
+    </div>
+</div>
+
+<!-- Overall Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Total Price Entries</div>
+                <div class="h3 fw-bold text-primary mb-0">@Model.TotalPriceEntries</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Categories</div>
+                <div class="h3 fw-bold text-info mb-0">@Model.CategoryStats.Count</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Overall Avg Min</div>
+                <div class="h4 fw-bold text-success mb-0">₱@Model.OverallAverageMin.ToString("N0")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Overall Avg Max</div>
+                <div class="h4 fw-bold text-danger mb-0">₱@Model.OverallAverageMax.ToString("N0")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-bar-chart-line me-2"></i>Average Prices by Category</div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Entries Distribution</div>
+            <div class="card-body">
+                <canvas id="distributionChart" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Details -->
+<div class="row g-3 mb-4">
+    @foreach (var cat in Model.CategoryStats)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">@cat.Category</span>
+                    <span class="badge bg-primary">@cat.NumberOfEntries entries</span>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless mb-2">
+                        <tr><td class="text-muted">Avg Min</td><td class="text-end text-success fw-bold">₱@cat.AverageMinPrice.ToString("N0")</td></tr>
+                        <tr><td class="text-muted">Avg Max</td><td class="text-end text-danger fw-bold">₱@cat.AverageMaxPrice.ToString("N0")</td></tr>
+                        <tr><td class="text-muted">Lowest</td><td class="text-end">₱@cat.LowestPrice.ToString("N0")</td></tr>
+                        <tr><td class="text-muted">Highest</td><td class="text-end">₱@cat.HighestPrice.ToString("N0")</td></tr>
+                    </table>
+                    @if (cat.MostCommonTypes.Any())
+                    {
+                        <div class="small text-muted">Common types:</div>
+                        @foreach (var t in cat.MostCommonTypes)
+                        {
+                            <span class="badge bg-light text-dark border me-1 mb-1">@t</span>
+                        }
+                    }
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a asp-action="Browse" asp-route-category="@cat.Category" class="btn btn-sm btn-outline-primary w-100">View Price List</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Top Expensive Equipment -->
+@if (Model.TopExpensive.Any())
+{
+    <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-sort-down me-2"></i>Top 10 Most Expensive Equipment</div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr><th>#</th><th>Equipment Type</th><th>Category</th><th class="text-end">Max Price</th></tr>
+                </thead>
+                <tbody>
+                    @{int rank = 1;}
+                    @foreach (var item in Model.TopExpensive)
+                    {
+                        <tr>
+                            <td>@rank</td>
+                            <td class="fw-semibold">@item.EquipmentType</td>
+                            <td><span class="badge bg-secondary">@item.Category</span></td>
+                            <td class="text-end text-danger fw-bold">₱@item.MaxPrice.ToString("N2")</td>
+                        </tr>
+                        rank++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        var catLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryStats.Select(c => c.Category).ToList()));
+        var catMin = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryStats.Select(c => c.AverageMinPrice).ToList()));
+        var catMax = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryStats.Select(c => c.AverageMaxPrice).ToList()));
+        var catCounts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryStats.Select(c => c.NumberOfEntries).ToList()));
+
+        // Bar chart
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: catLabels,
+                datasets: [
+                    { label: 'Avg Min Price (₱)', data: catMin, backgroundColor: 'rgba(40,167,69,0.6)', borderColor: '#28a745', borderWidth: 1 },
+                    { label: 'Avg Max Price (₱)', data: catMax, backgroundColor: 'rgba(220,53,69,0.6)', borderColor: '#dc3545', borderWidth: 1 }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { beginAtZero: true, ticks: { callback: function (v) { return '₱' + v.toLocaleString(); } } }
+                },
+                plugins: {
+                    tooltip: { callbacks: { label: function (ctx) { return ctx.dataset.label + ': ₱' + ctx.raw.toLocaleString(); } } }
+                }
+            }
+        });
+
+        // Pie chart
+        var colors = ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#0dcaf0', '#6f42c1'];
+        new Chart(document.getElementById('distributionChart'), {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catCounts,
+                    backgroundColor: colors.slice(0, catLabels.length)
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    </script>
+}

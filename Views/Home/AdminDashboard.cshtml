@@ -1,0 +1,366 @@
+@model IT15_HotelSafe.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h2>
+        <p class="text-muted mb-0">Welcome back, <strong>@Model.CurrentUserName</strong> <span class="badge bg-danger">@Model.CurrentUserRole</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Equipment" asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Equipment</a>
+        <a asp-controller="Audit" asp-action="Create" class="btn btn-outline-info btn-sm"><i class="bi bi-journal-plus me-1"></i>New Audit</a>
+        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-   sm"><i class="bi bi-person-plus me-1"></i>Add User</a>
+    </div>
+</div>
+
+<!-- Alert Banner -->
+@if (Model.OverdueMaintenance > 0 || Model.CriticalIncidents > 0 || Model.ExpiringSoonCertificates > 0)
+{
+    <div class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div>
+            <strong>Needs Attention:</strong>
+            @if (Model.OverdueMaintenance > 0)
+            {
+                <span class="ms-2"><i class="bi bi-wrench"></i> @Model.OverdueMaintenance overdue maintenance</span>
+            }
+            @if (Model.CriticalIncidents > 0)
+            {
+                <span class="ms-2">| <i class="bi bi-exclamation-octagon"></i> @Model.CriticalIncidents critical incident(s)</span>
+            }
+            @if (Model.ExpiringSoonCertificates > 0)
+            {
+                <span class="ms-2">| <i class="bi bi-file-earmark-x"></i> @Model.ExpiringSoonCertificates expiring certificate(s)</span>
+            }
+        </div>
+    </div>
+}
+
+<!-- Row 1: High-level KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 border-primary">
+            <div class="card-body text-center py-3">
+                <div class="stat-value text-primary">@Model.TotalEquipment</div>
+                <div class="text-muted small">Total Equipment</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 border-success">
+            <div class="card-body text-center py-3">
+                <div class="stat-value text-success">@Model.ActiveEquipment</div>
+                <div class="text-muted small">Active</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 border-warning">
+            <div class="card-body text-center py-3">
+                <div class="stat-value text-warning">@Model.OpenIncidents</div>
+                <div class="text-muted small">Open Incidents</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 @(Model.OverdueMaintenance > 0 ? "border-danger" : "border-success")">
+            <div class="card-body text-center py-3">
+                <div class="stat-value @(Model.OverdueMaintenance > 0 ? "text-danger" : "text-success")">@Model.OverdueMaintenance</div>
+                <div class="text-muted small">Overdue Maint.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 border-info">
+            <div class="card-body text-center py-3">
+                <div class="stat-value text-info">@Model.TotalUsers</div>
+                <div class="text-muted small">Active Users</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-2 col-md-4 col-6">
+        <div class="card stat-card h-100 border-start border-4 border-secondary">
+            <div class="card-body text-center py-3">
+                <div class="stat-value">@Model.TotalLocations</div>
+                <div class="text-muted small">Locations</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up me-2"></i>Monthly Activity Trends (Last 6 Months)</div>
+            <div class="card-body">
+                <canvas id="trendsChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Equipment Status</div>
+            <div class="card-body">
+                <canvas id="equipStatusChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Equipment by Category & Incident by Severity -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Equipment by Category</div>
+            <div class="card-body">
+                <canvas id="categoryChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-exclamation-triangle me-2"></i>Incidents by Severity</div>
+            <div class="card-body">
+                <canvas id="severityChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Detailed Stats Cards -->
+<div class="row g-3 mb-4">
+    <!-- Maintenance Summary -->
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-wrench me-2"></i>Maintenance</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Scheduled</span><span class="fw-bold">@Model.PendingMaintenance</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Overdue</span><span class="fw-bold text-danger">@Model.OverdueMaintenance</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">In Maintenance</span><span class="fw-bold text-warning">@Model.EquipmentInMaintenance</span></li>
+                    <li class="d-flex justify-content-between py-2"><span class="text-muted">Completed (Month)</span><span class="fw-bold text-success">@Model.CompletedMaintenanceThisMonth</span></li>
+                </ul>
+                <a asp-controller="Maintenance" asp-action="Index" class="btn btn-outline-warning btn-sm w-100 mt-3">View All</a>
+            </div>
+        </div>
+    </div>
+    <!-- Inspection Summary -->
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-clipboard-check me-2"></i>Inspections</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">This Month</span><span class="fw-bold">@Model.TotalInspectionsThisMonth</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Passed</span><span class="fw-bold text-success">@Model.PassedInspections</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Failed</span><span class="fw-bold text-danger">@Model.FailedInspections</span></li>
+                    <li class="d-flex justify-content-between py-2"><span class="text-muted">Overdue</span><span class="fw-bold text-danger">@Model.OverdueInspections</span></li>
+                </ul>
+                <a asp-controller="Inspection" asp-action="Index" class="btn btn-outline-info btn-sm w-100 mt-3">View All</a>
+            </div>
+        </div>
+    </div>
+    <!-- Compliance Summary -->
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-file-earmark-check me-2"></i>Compliance</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Requirements</span><span class="fw-bold">@Model.TotalComplianceRequirements</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Active Certs</span><span class="fw-bold text-success">@Model.TotalActiveCertificates</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Expiring Soon</span><span class="fw-bold text-warning">@Model.ExpiringSoonCertificates</span></li>
+                    <li class="d-flex justify-content-between py-2"><span class="text-muted">Expired</span><span class="fw-bold text-danger">@Model.ExpiredCertificates</span></li>
+                </ul>
+                <a asp-controller="Compliance" asp-action="Index" class="btn btn-outline-success btn-sm w-100 mt-3">View All</a>
+            </div>
+        </div>
+    </div>
+    <!-- Audit Summary -->
+    <div class="col-lg-3 col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-journal-text me-2"></i>Audits</div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0">
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Total Audits</span><span class="fw-bold">@Model.TotalAudits</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Scheduled</span><span class="fw-bold text-info">@Model.ScheduledAudits</span></li>
+                    <li class="d-flex justify-content-between py-2 border-bottom"><span class="text-muted">Safety Equip.</span><span class="fw-bold">@Model.ActiveSafetyEquipment</span></li>
+                    <li class="d-flex justify-content-between py-2"><span class="text-muted">Expired Safety</span><span class="fw-bold text-danger">@Model.ExpiredSafetyEquipment</span></li>
+                </ul>
+                <a asp-controller="Audit" asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 mt-3">View All</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 5: Notifications & Recent Incidents -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell me-2"></i>Recent Notifications</span>
+                <a asp-controller="Notification" asp-action="Index" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentNotifications.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var n in Model.RecentNotifications)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge @(n.Status == "Unread" ? "bg-primary" : "bg-secondary") me-2">@(n.Status == "Unread" ? "New" : "Read")</span>
+                                    <span class="small">@n.Message</span>
+                                </div>
+                                <small class="text-muted">@n.CreatedDate.ToString("MMM dd, HH:mm")</small>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted"><p class="mb-0">No new notifications</p></div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-octagon me-2"></i>Recent Incidents</span>
+                <a asp-controller="Incident" asp-action="Index" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentIncidents.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var inc in Model.RecentIncidents)
+                        {
+                            var sevClass = inc.Severity switch { "Critical" => "bg-danger", "Major" => "bg-warning text-dark", "Minor" => "bg-info", _ => "bg-secondary" };
+                            <a href="@Url.Action("Details", "Incident", new { id = inc.IncidentID })" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="mb-1 small">@inc.Description[..Math.Min(80, inc.Description.Length)]@(inc.Description.Length > 80 ? "..." : "")</p>
+                                        <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>@(inc.Location?.LocationName ?? "—")</small>
+                                    </div>
+                                    <div class="text-end ms-3">
+                                        <span class="badge @sevClass">@inc.Severity</span>
+                                        <br /><small class="text-muted">@inc.IncidentDate.ToString("MMM dd")</small>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted"><p class="mb-0">No recent incidents</p></div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Monthly Trends Line Chart
+        new Chart(document.getElementById('trendsChart'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthLabels)),
+                datasets: [
+                    {
+                        label: 'Maintenance',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyMaintenanceCounts)),
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255,193,7,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Incidents',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncidentCounts)),
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220,53,69,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Inspections',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyInspectionCounts)),
+                        borderColor: '#0dcaf0',
+                        backgroundColor: 'rgba(13,202,240,0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        // Equipment Status Doughnut
+        new Chart(document.getElementById('equipStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Active', 'Under Maintenance', 'Damaged', 'Retired'],
+                datasets: [{
+                    data: [@Model.ActiveEquipment, @Model.EquipmentInMaintenance, @Model.DamagedEquipment, @Model.RetiredEquipment],
+                    backgroundColor: ['#198754', '#ffc107', '#dc3545', '#6c757d'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 } } } }
+            }
+        });
+
+        // Equipment by Category Bar Chart
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.EquipmentCategories)),
+                datasets: [{
+                    label: 'Equipment Count',
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.EquipmentCategoryCounts)),
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#0dcaf0', '#6f42c1', '#fd7e14', '#20c997', '#6c757d', '#d63384'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+
+        // Incidents by Severity Pie Chart
+        var sevColors = { 'Critical': '#dc3545', 'Major': '#ffc107', 'Minor': '#0dcaf0', 'Low': '#198754' };
+        var sevLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IncidentSeverityLabels));
+        new Chart(document.getElementById('severityChart'), {
+            type: 'pie',
+            data: {
+                labels: sevLabels,
+                datasets: [{
+                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IncidentSeverityCounts)),
+                    backgroundColor: sevLabels.map(l => sevColors[l] || '#6c757d'),
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { padding: 12 } } }
+            }
+        });
+    </script>
+}

@@ -1,0 +1,302 @@
+@model List<IT15_HotelSafe.Models.Incident>
+@{
+    ViewData["Title"] = "Incidents";
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
+    int totalItems = ViewBag.TotalItems ?? 0;
+    string? filterSeverity = ViewBag.FilterSeverity;
+    string? filterStatus = ViewBag.FilterStatus;
+    int? filterLocationId = ViewBag.FilterLocationId;
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-exclamation-triangle me-2"></i>Incident Management</h2>
+    <div class="d-flex gap-2">
+        <!-- #9 Export -->
+        <div class="export-toolbar">
+            <a href="@Url.Action("ExportCsv", "Incident", new { severity = filterSeverity, status = filterStatus })" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV</a>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+        <a asp-action="Create" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>Report Incident</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">All Severity</option>
+                    <option value="Minor" selected="@(filterSeverity == "Minor")">Minor</option>
+                    <option value="Moderate" selected="@(filterSeverity == "Moderate")">Moderate</option>
+                    <option value="Major" selected="@(filterSeverity == "Major")">Major</option>
+                    <option value="Critical" selected="@(filterSeverity == "Critical")">Critical</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="Open" selected="@(filterStatus == "Open")">Open</option>
+                    <option value="Under Investigation" selected="@(filterStatus == "Under Investigation")">Under Investigation</option>
+                    <option value="Resolved" selected="@(filterStatus == "Resolved")">Resolved</option>
+                    <option value="Closed" selected="@(filterStatus == "Closed")">Closed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="locationId" class="form-select form-select-sm" asp-items="@ViewBag.Locations">
+                    <option value="">All Locations</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover table-sticky-header mb-0">
+                    <thead><tr><th><input type="checkbox" class="bulk-check" id="checkAll" title="Select all"></th><th>Date</th><th>Severity</th><th>Location</th><th class="d-hide-xs">Equipment</th><th class="d-hide-xs">Description</th><th class="d-hide-xs">Reported By</th><th>Status</th><th class="text-center">Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in Model)
+                        {
+                            var rowClass = i.Severity == "Critical" ? "row-status-critical" :
+                                           i.Severity == "Major" ? "row-status-warning" :
+                                           i.Status == "Resolved" ? "row-status-success" : "";
+                            <tr class="@rowClass">
+                                <td><input type="checkbox" class="bulk-check bulk-item" value="@i.IncidentID"></td>
+                                <td>@i.IncidentDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                <td>
+                                    @{ var sevClass = i.Severity switch { "Minor" => "badge-minor", "Moderate" => "badge-moderate", "Major" => "badge-major", _ => "badge-critical" }; }
+                                    <span class="badge @sevClass">@i.Severity</span>
+                                </td>
+                                <td>@(i.Location?.LocationName ?? "—")</td>
+                                <td class="d-hide-xs">@(i.Equipment?.EquipmentName ?? "—")</td>
+                                <td class="d-hide-xs">@i.Description[..Math.Min(50, i.Description.Length)]...</td>
+                                <td class="d-hide-xs">@(i.Reporter?.FullName ?? "—")</td>
+                                <td>
+                                    @{ var stClass = i.Status switch { "Open" => "badge-open", "Under Investigation" => "badge-investigating", "Resolved" => "badge-resolved", _ => "badge-closed" }; }
+                                    <span class="badge @stClass inline-status-badge" data-id="@i.IncidentID" data-entity="incident" title="Click to change status">@i.Status</span>
+                                    <div class="status-progress">
+                                        @{
+                                            var ip1 = "completed";
+                                            var ip2 = i.Status == "Under Investigation" ? "current" : (i.Status == "Resolved" || i.Status == "Closed") ? "completed" : "";
+                                            var ip3 = i.Status == "Resolved" ? "current" : i.Status == "Closed" ? "completed" : "";
+                                            var ip4 = i.Status == "Closed" ? "completed" : "";
+                                        }
+                                        <div class="step @ip1"></div>
+                                        <div class="step @ip2"></div>
+                                        <div class="step @ip3"></div>
+                                        <div class="step @ip4"></div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="dropdown action-dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@i.IncidentID"><i class="bi bi-eye text-primary"></i> View Details</a></li>
+                                            <li><a class="dropdown-item quick-view-trigger" href="#" data-url="/Incident/Details/@i.IncidentID" data-title="Incident — @i.Severity"><i class="bi bi-window-sidebar text-info"></i> Quick View</a></li>
+                                            @if (i.EquipmentID.HasValue)
+                                            {
+                                                <li><hr class="dropdown-divider" /></li>
+                                                <li><a class="dropdown-item" href="@Url.Action("Details","Equipment", new { id = i.EquipmentID })"><i class="bi bi-gear text-secondary"></i> View Equipment</a></li>
+                                            }
+                                            @if (User.IsInRole("Admin") || User.IsInRole("Safety Officer") || User.IsInRole("Super Admin"))
+                                            {
+                                                <li><hr class="dropdown-divider" /></li>
+                                                <li><a class="dropdown-item" asp-action="Delete" asp-route-id="@i.IncidentID"><i class="bi bi-trash text-danger"></i> Archive</a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <nav class="p-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">Showing @Model.Count of @totalItems records — Page @currentPage of @totalPages</small>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-severity="@filterSeverity" asp-route-status="@filterStatus" asp-route-locationId="@filterLocationId"><i class="bi bi-chevron-left"></i></a>
+                            </li>
+                            @for (int p = 1; p <= totalPages; p++)
+                            {
+                                <li class="page-item @(p == currentPage ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-severity="@filterSeverity" asp-route-status="@filterStatus" asp-route-locationId="@filterLocationId">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-severity="@filterSeverity" asp-route-status="@filterStatus" asp-route-locationId="@filterLocationId"><i class="bi bi-chevron-right"></i></a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-shield-check"></i></div>
+                <div class="empty-state-title">No incidents found</div>
+                <div class="empty-state-text">
+                    @if (!string.IsNullOrEmpty(filterSeverity) || !string.IsNullOrEmpty(filterStatus))
+                    {
+                        <span>Try adjusting your filters to see more results.</span>
+                    }
+                    else
+                    {
+                        <span>Great news! No safety incidents have been reported. Stay vigilant and report any concerns.</span>
+                    }
+                </div>
+                <a asp-action="Create" class="btn btn-danger btn-sm"><i class="bi bi-plus-lg me-1"></i>Report Incident</a>
+                @if (!string.IsNullOrEmpty(filterSeverity) || !string.IsNullOrEmpty(filterStatus))
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm ms-2"><i class="bi bi-x-lg me-1"></i>Clear Filters</a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- #5 Bulk Action Bar -->
+<div class="bulk-action-bar" id="bulkBar">
+    <i class="bi bi-check2-square"></i>
+    <span><strong id="bulkCount">0</strong> selected</span>
+    <form method="post" asp-action="BulkUpdateStatus" class="d-flex gap-2 ms-auto" id="bulkForm">
+        @Html.AntiForgeryToken()
+        <div id="bulkHiddenIds"></div>
+        <select name="newStatus" class="form-select form-select-sm" style="width:auto;">
+            <option value="Under Investigation">Under Investigation</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+        </select>
+        <button type="submit" class="btn btn-light btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Update</button>
+    </form>
+    <button class="btn btn-outline-light btn-sm" onclick="clearBulk()"><i class="bi bi-x-lg"></i></button>
+</div>
+
+<!-- #6 Inline Status Popover -->
+<div class="inline-status-popover" id="statusPopover">
+    <button class="status-option" data-val="Open"><span class="badge badge-open">Open</span></button>
+    <button class="status-option" data-val="Under Investigation"><span class="badge badge-investigating">Under Investigation</span></button>
+    <button class="status-option" data-val="Resolved"><span class="badge badge-resolved">Resolved</span></button>
+    <button class="status-option" data-val="Closed"><span class="badge badge-closed">Closed</span></button>
+</div>
+
+<!-- Quick View Panel (#15) -->
+<div class="quick-view-backdrop" id="quickViewBackdrop"></div>
+<div class="quick-view-panel" id="quickViewPanel">
+    <div class="quick-view-header">
+        <strong id="quickViewTitle">Details</strong>
+        <button class="btn btn-sm btn-outline-light" id="quickViewClose"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="quick-view-body" id="quickViewBody">
+        <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+    </div>
+    <div class="quick-view-footer">
+        <a href="#" class="btn btn-sm btn-primary" id="quickViewFullLink"><i class="bi bi-box-arrow-up-right me-1"></i>Open Full Page</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Quick View
+        document.querySelectorAll('.quick-view-trigger').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                var url = this.getAttribute('data-url');
+                var title = this.getAttribute('data-title');
+                document.getElementById('quickViewTitle').textContent = title || 'Details';
+                document.getElementById('quickViewFullLink').href = url;
+                document.getElementById('quickViewBody').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+                document.getElementById('quickViewBackdrop').classList.add('show');
+                document.getElementById('quickViewPanel').classList.add('show');
+                fetch(url).then(function(r) { return r.text(); }).then(function(html) {
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var content = doc.querySelector('.main-content');
+                    document.getElementById('quickViewBody').innerHTML = content ? content.innerHTML : '<p class="text-muted">Could not load preview.</p>';
+                });
+            });
+        });
+        document.getElementById('quickViewClose').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+        document.getElementById('quickViewBackdrop').addEventListener('click', function() {
+            document.getElementById('quickViewBackdrop').classList.remove('show');
+            document.getElementById('quickViewPanel').classList.remove('show');
+        });
+
+        // #5 Bulk Actions
+        var checkAll = document.getElementById('checkAll');
+        var bulkItems = document.querySelectorAll('.bulk-item');
+        var bulkBar = document.getElementById('bulkBar');
+
+        checkAll?.addEventListener('change', function() {
+            bulkItems.forEach(function(cb) { cb.checked = checkAll.checked; });
+            updateBulkBar();
+        });
+        bulkItems.forEach(function(cb) { cb.addEventListener('change', updateBulkBar); });
+
+        function updateBulkBar() {
+            var checked = document.querySelectorAll('.bulk-item:checked');
+            document.getElementById('bulkCount').textContent = checked.length;
+            bulkBar.classList.toggle('show', checked.length > 0);
+            var container = document.getElementById('bulkHiddenIds');
+            container.innerHTML = '';
+            checked.forEach(function(cb) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'ids'; inp.value = cb.value;
+                container.appendChild(inp);
+            });
+        }
+        function clearBulk() {
+            checkAll.checked = false;
+            bulkItems.forEach(function(cb) { cb.checked = false; });
+            updateBulkBar();
+        }
+
+        // #6 Inline Status Update
+        var popover = document.getElementById('statusPopover');
+        var activeStatusTarget = null;
+        document.querySelectorAll('.inline-status-badge[data-entity="incident"]').forEach(function(badge) {
+            badge.addEventListener('click', function(e) {
+                e.stopPropagation();
+                activeStatusTarget = this;
+                var rect = this.getBoundingClientRect();
+                popover.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+                popover.style.left = (rect.left + window.scrollX) + 'px';
+                popover.classList.toggle('show');
+            });
+        });
+        document.querySelectorAll('#statusPopover .status-option').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (!activeStatusTarget) return;
+                var id = activeStatusTarget.getAttribute('data-id');
+                var newStatus = this.getAttribute('data-val');
+                fetch('/Incident/QuickUpdateStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: parseInt(id), status: newStatus })
+                }).then(function(r) { return r.json(); }).then(function(d) {
+                    if (d.success) { location.reload(); }
+                    else { alert(d.message || 'Update failed'); }
+                });
+                popover.classList.remove('show');
+            });
+        });
+        document.addEventListener('click', function() { popover.classList.remove('show'); });
+    </script>
+}

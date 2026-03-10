@@ -1,0 +1,78 @@
+@model List<IT15_HotelSafe.Models.Notification>
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-bell me-2"></i>Notifications</h2>
+    <button class="btn btn-outline-primary btn-sm" onclick="markAllRead()"><i class="bi bi-check-all me-1"></i>Mark All as Read</button>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var n in Model)
+                {
+                    var actionClass = n.ActionStatus == "Accepted" ? "notif-accepted" : n.ActionStatus == "Declined" ? "notif-declined" : "";
+                    <div class="list-group-item d-flex justify-content-between align-items-start @(n.Status != "Read" ? "bg-light" : "") @actionClass">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                @if (n.Status != "Read")
+                                {
+                                    <span class="badge bg-primary">New</span>
+                                }
+                                @if (n.RelatedEntity != null)
+                                {
+                                    <span class="badge bg-secondary small">@n.RelatedEntity</span>
+                                }
+                                @if (n.ActionStatus != null)
+                                {
+                                    var abg = n.ActionStatus == "Accepted" ? "bg-success" : "bg-danger";
+                                    <span class="badge @abg small">@n.ActionStatus</span>
+                                }
+                            </div>
+                            <p class="mb-1">@n.Message</p>
+                            <small class="text-muted">@n.CreatedDate.ToString("MMM dd, yyyy HH:mm")</small>
+
+                            @* #13 Accept/Decline for assignment notifications *@
+                            @if (n.ActionStatus == null && n.Message != null && (n.Message.Contains("assigned") || n.Message.Contains("task") || n.Message.Contains("maintenance")))
+                            {
+                                <div class="notif-action-btns">
+                                    <form method="post" action="@Url.Action("RespondToAssignment", "Notification")" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@n.NotificationID" />
+                                        <button name="response" value="Accepted" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Accept</button>
+                                        <button name="response" value="Declined" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-lg me-1"></i>Decline</button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex flex-column gap-1 ms-2">
+                            @if (n.Status != "Read")
+                            {
+                                <button class="btn btn-sm btn-outline-primary" onclick="markRead(@n.NotificationID)" title="Mark as read"><i class="bi bi-check"></i></button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted"><i class="bi bi-bell-slash" style="font-size:3rem;"></i><p class="mt-2">No notifications.</p></div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function markRead(id) {
+            $.post('/Notification/MarkAsRead', { id: id }, function () { location.reload(); });
+        }
+        function markAllRead() {
+            $.post('/Notification/MarkAllAsRead', function () { location.reload(); });
+        }
+    </script>
+}

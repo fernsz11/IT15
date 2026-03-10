@@ -1,0 +1,611 @@
+@{
+    ViewData["Title"] = "Archive";
+    var selectedEntity = ViewBag.SelectedEntity as string ?? "Equipment";
+    var searchQuery = ViewBag.SearchQuery as string ?? "";
+    int equipmentCount = ViewBag.EquipmentCount;
+    int maintenanceCount = ViewBag.MaintenanceCount;
+    int inspectionCount = ViewBag.InspectionCount;
+    int incidentCount = ViewBag.IncidentCount;
+    int auditCount = ViewBag.AuditCount;
+    int complianceCount = ViewBag.ComplianceCount;
+    int certificateCount = ViewBag.CertificateCount;
+    int totalCount = equipmentCount + maintenanceCount + inspectionCount + incidentCount + auditCount + complianceCount + certificateCount;
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-archive me-2"></i>Archive</h2>
+        <p class="text-muted mb-0">View, restore, or permanently remove deleted records. <strong>@totalCount</strong> total archived items.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Search & Filter Bar -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <form method="get" asp-action="Index" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold mb-1">Search</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="Search archived records..." value="@searchQuery" />
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Category</label>
+                @{
+                    var entityOptions = new[] {
+                        ("Equipment", $"Equipment ({equipmentCount})"),
+                        ("Maintenance", $"Maintenance ({maintenanceCount})"),
+                        ("Inspection", $"Inspections ({inspectionCount})"),
+                        ("Incident", $"Incidents ({incidentCount})"),
+                        ("Audit", $"Audits ({auditCount})"),
+                        ("Compliance", $"Compliance ({complianceCount})"),
+                        ("Certificate", $"Certificates ({certificateCount})")
+                    };
+                }
+                <select name="entity" class="form-select">
+                    @foreach (var (val, label) in entityOptions)
+                    {
+                        if (selectedEntity == val)
+                        {
+                            <option value="@val" selected>@label</option>
+                        }
+                        else
+                        {
+                            <option value="@val">@label</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Sort</label>
+                <select name="sort" class="form-select">
+                    @if (ViewBag.Sort == "newest")
+                    {
+                        <option value="newest" selected>Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    }
+                    else
+                    {
+                        <option value="newest">Newest First</option>
+                        <option value="oldest" selected>Oldest First</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="Index" asp-route-entity="@selectedEntity" class="btn btn-outline-secondary" title="Reset"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Entity Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Equipment" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Equipment" })">
+            <i class="bi bi-gear me-1"></i>Equipment <span class="badge bg-secondary ms-1">@equipmentCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Maintenance" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Maintenance" })">
+            <i class="bi bi-wrench me-1"></i>Maintenance <span class="badge bg-secondary ms-1">@maintenanceCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Inspection" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Inspection" })">
+            <i class="bi bi-clipboard-check me-1"></i>Inspections <span class="badge bg-secondary ms-1">@inspectionCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Incident" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Incident" })">
+            <i class="bi bi-exclamation-triangle me-1"></i>Incidents <span class="badge bg-secondary ms-1">@incidentCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Audit" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Audit" })">
+            <i class="bi bi-journal-text me-1"></i>Audits <span class="badge bg-secondary ms-1">@auditCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Compliance" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Compliance" })">
+            <i class="bi bi-file-earmark-check me-1"></i>Compliance <span class="badge bg-secondary ms-1">@complianceCount</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(selectedEntity == "Certificate" ? "active" : "")" href="@Url.Action("Index", "Archive", new { entity = "Certificate" })">
+            <i class="bi bi-award me-1"></i>Certificates <span class="badge bg-secondary ms-1">@certificateCount</span>
+        </a>
+    </li>
+</ul>
+
+<!-- Equipment Table -->
+@if (selectedEntity == "Equipment")
+{
+    var items = ViewBag.ArchivedEquipment as List<IT15_HotelSafe.Models.Equipment>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Equipment Name</th>
+                                <th>Category</th>
+                                <th>Serial #</th>
+                                <th>Location</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.EquipmentName</td>
+                                    <td>@item.Category</td>
+                                    <td>@(item.SerialNumber ?? "—")</td>
+                                    <td>@(item.Location?.LocationName ?? "—")</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Equipment" />
+                                                <input type="hidden" name="id" value="@item.EquipmentID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Equipment" data-entity-id="@item.EquipmentID"
+                                                    data-entity-name="@item.EquipmentName">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived equipment found.</div>
+    }
+}
+
+<!-- Maintenance Table -->
+@if (selectedEntity == "Maintenance")
+{
+    var items = ViewBag.ArchivedMaintenance as List<IT15_HotelSafe.Models.Maintenance>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Equipment</th>
+                                <th>Scheduled</th>
+                                <th>Status</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.MaintenanceType</td>
+                                    <td>@item.Description[..Math.Min(50, item.Description.Length)]@(item.Description.Length > 50 ? "..." : "")</td>
+                                    <td>@(item.Equipment?.EquipmentName ?? "—")</td>
+                                    <td>@item.ScheduledDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@item.Status</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Maintenance" />
+                                                <input type="hidden" name="id" value="@item.MaintenanceID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Maintenance" data-entity-id="@item.MaintenanceID"
+                                                    data-entity-name="@item.MaintenanceType - @item.Description[..Math.Min(30, item.Description.Length)]">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived maintenance records found.</div>
+    }
+}
+
+<!-- Inspection Table -->
+@if (selectedEntity == "Inspection")
+{
+    var items = ViewBag.ArchivedInspections as List<IT15_HotelSafe.Models.Inspection>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Date</th>
+                                <th>Equipment</th>
+                                <th>Result</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.InspectionType</td>
+                                    <td>@item.InspectionDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@(item.Equipment?.EquipmentName ?? "—")</td>
+                                    <td><span class="badge @(item.Result == "Pass" ? "bg-success" : item.Result == "Fail" ? "bg-danger" : "bg-warning text-dark")">@item.Result</span></td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Inspection" />
+                                                <input type="hidden" name="id" value="@item.InspectionID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Inspection" data-entity-id="@item.InspectionID"
+                                                    data-entity-name="@item.InspectionType - @item.InspectionDate.ToString("MMM dd, yyyy")">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived inspections found.</div>
+    }
+}
+
+<!-- Incident Table -->
+@if (selectedEntity == "Incident")
+{
+    var items = ViewBag.ArchivedIncidents as List<IT15_HotelSafe.Models.Incident>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Severity</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.IncidentDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@item.Description[..Math.Min(50, item.Description.Length)]@(item.Description.Length > 50 ? "..." : "")</td>
+                                    <td><span class="badge @(item.Severity == "Critical" ? "bg-danger" : item.Severity == "Major" ? "bg-warning text-dark" : "bg-info")">@item.Severity</span></td>
+                                    <td>@(item.Location?.LocationName ?? "—")</td>
+                                    <td>@item.Status</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Incident" />
+                                                <input type="hidden" name="id" value="@item.IncidentID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Incident" data-entity-id="@item.IncidentID"
+                                                    data-entity-name="Incident - @item.IncidentDate.ToString("MMM dd, yyyy")">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived incidents found.</div>
+    }
+}
+
+<!-- Audit Table -->
+@if (selectedEntity == "Audit")
+{
+    var items = ViewBag.ArchivedAudits as List<IT15_HotelSafe.Models.Audit>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Date</th>
+                                <th>Scope</th>
+                                <th>Auditor</th>
+                                <th>Status</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.AuditType</td>
+                                    <td>@item.AuditDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@item.Scope[..Math.Min(50, item.Scope.Length)]@(item.Scope.Length > 50 ? "..." : "")</td>
+                                    <td>@(item.Auditor?.FullName ?? "—")</td>
+                                    <td>@item.Status</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Audit" />
+                                                <input type="hidden" name="id" value="@item.AuditID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Audit" data-entity-id="@item.AuditID"
+                                                    data-entity-name="@item.AuditType - @item.AuditDate.ToString("MMM dd, yyyy")">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived audits found.</div>
+    }
+}
+
+<!-- Compliance Table -->
+@if (selectedEntity == "Compliance")
+{
+    var items = ViewBag.ArchivedCompliance as List<IT15_HotelSafe.Models.Compliance>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Regulatory Body</th>
+                                <th>Frequency</th>
+                                <th>Mandatory</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.ComplianceName</td>
+                                    <td>@item.RegulatoryBody</td>
+                                    <td>Every @item.FrequencyDays days</td>
+                                    <td>@(item.IsMandatory ? "Yes" : "No")</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Compliance" />
+                                                <input type="hidden" name="id" value="@item.ComplianceID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Compliance" data-entity-id="@item.ComplianceID"
+                                                    data-entity-name="@item.ComplianceName">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived compliance requirements found.</div>
+    }
+}
+
+<!-- Certificate Table -->
+@if (selectedEntity == "Certificate")
+{
+    var items = ViewBag.ArchivedCertificates as List<IT15_HotelSafe.Models.Certificate>;
+    if (items != null && items.Any())
+    {
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Certificate #</th>
+                                <th>Compliance</th>
+                                <th>Issue Date</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Deleted Date</th>
+                                <th>Deleted By</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in items)
+                            {
+                                <tr>
+                                    <td>@item.CertificateNumber</td>
+                                    <td>@(item.Compliance?.ComplianceName ?? "—")</td>
+                                    <td>@item.IssueDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@item.ExpiryDate.ToString("MMM dd, yyyy")</td>
+                                    <td>@item.Status</td>
+                                    <td>@item.DeletedDate?.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>@(item.DeletedByUser?.FullName ?? "—")</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <form asp-action="Restore" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="entityType" value="Certificate" />
+                                                <input type="hidden" name="id" value="@item.CertificateID" />
+                                                <button type="submit" class="btn btn-success btn-sm" title="Restore"><i class="bi bi-arrow-counterclockwise me-1"></i>Restore</button>
+                                            </form>
+                                            <button type="button" class="btn btn-danger btn-sm ms-1" title="Permanently Delete"
+                                                    data-bs-toggle="modal" data-bs-target="#removeModal"
+                                                    data-entity-type="Certificate" data-entity-id="@item.CertificateID"
+                                                    data-entity-name="@item.CertificateNumber">
+                                                <i class="bi bi-trash me-1"></i>Remove
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center text-muted py-5"><i class="bi bi-archive display-4 d-block mb-3"></i>No archived certificates found.</div>
+    }
+}
+
+<!-- Permanent Delete Confirmation Modal -->
+<div class="modal fade" id="removeModal" tabindex="-1" aria-labelledby="removeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="removeModalLabel"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Permanent Deletion</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Are you sure you want to <strong>permanently delete</strong> this record?</p>
+                <p class="text-danger fw-semibold mb-2"><i class="bi bi-exclamation-circle me-1"></i>This action cannot be undone.</p>
+                <p class="mb-0">Record: <strong id="removeEntityName"></strong></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form asp-action="Remove" method="post" id="removeForm" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="entityType" id="removeEntityType" />
+                    <input type="hidden" name="id" id="removeEntityId" />
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Permanently Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Populate the permanent delete modal with record data
+        const removeModal = document.getElementById('removeModal');
+        if (removeModal) {
+            removeModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget;
+                document.getElementById('removeEntityType').value = button.getAttribute('data-entity-type');
+                document.getElementById('removeEntityId').value = button.getAttribute('data-entity-id');
+                document.getElementById('removeEntityName').textContent = button.getAttribute('data-entity-name');
+            });
+        }
+    </script>
+}

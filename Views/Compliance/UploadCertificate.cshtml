@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Upload Certificate";
+    var complianceList = ViewBag.Compliance as List<IT15_HotelSafe.Models.Compliance>;
+    int? selectedId = ViewBag.SelectedCompliance;
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-upload me-2"></i>Upload Certificate</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-award me-2"></i>Certificate Details</div>
+            <div class="card-body p-4">
+                <form asp-action="UploadCertificate" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Compliance Requirement</label>
+                        <select name="ComplianceID" class="form-select" required>
+                            <option value="">-- Select --</option>
+                            @if (complianceList != null)
+                            {
+                                @foreach (var c in complianceList)
+                                {
+                                    <option value="@c.ComplianceID" selected="@(selectedId == c.ComplianceID)">@c.ComplianceName (@c.RegulatoryBody)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Certificate Number</label>
+                        <input name="CertificateNumber" class="form-control" required maxlength="100" />
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Issue Date</label>
+                            <input name="IssueDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Expiry Date</label>
+                            <input name="ExpiryDate" type="date" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Document (PDF)</label>
+                        <input name="document" type="file" class="form-control" accept=".pdf,.jpg,.png" />
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-upload me-1"></i>Upload</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

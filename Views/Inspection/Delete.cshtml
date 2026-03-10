@@ -1,0 +1,30 @@
+@model IT15_HotelSafe.Models.Inspection
+@{
+    ViewData["Title"] = "Delete Inspection";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</div>
+            <div class="card-body">
+                <p>Are you sure you want to delete this inspection record? It can be restored later from the Archive.</p>
+                <table class="table table-borderless">
+                    <tr><th>Type</th><td>@Model.InspectionType</td></tr>
+                    <tr><th>Date</th><td>@Model.InspectionDate.ToString("MMM dd, yyyy")</td></tr>
+                    <tr><th>Equipment</th><td>@(Model.Equipment?.EquipmentName ?? "—")</td></tr>
+                    <tr><th>Result</th><td>@Model.Result</td></tr>
+                    <tr><th>Inspector</th><td>@(Model.Inspector?.FullName ?? "—")</td></tr>
+                </table>
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.InspectionID" />
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

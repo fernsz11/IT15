@@ -1,0 +1,398 @@
+@model IT15_HotelSafe.Models.ViewModels.ReplacementCostCalculatorViewModel
+@{
+    ViewData["Title"] = "Replacement Cost Calculator";
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+        <span class="h4 fw-bold mb-0"><i class="bi bi-calculator me-2"></i>Replacement Cost Calculator</span>
+        <span class="badge bg-danger ms-2">@Model.TotalEquipmentCount items need replacement</span>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Operations Manager") || User.IsInRole("Maintenance Supervisor"))
+        {
+            <a asp-action="AddDamaged" class="btn btn-sm btn-danger"><i class="bi bi-plus-lg me-1"></i>Add Damaged Equipment</a>
+            <button type="button" class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#markDamagedModal"><i class="bi bi-exclamation-triangle me-1"></i>Mark Equipment as Damaged</button>
+        }
+        <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer me-1"></i>Print Report</button>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Total Equipment for Replacement</div>
+                <div class="h2 fw-bold text-primary mb-0">@Model.TotalEquipmentCount</div>
+                <div class="small text-muted mt-1">
+                    <span class="text-success">@Model.WithPriceDataCount with price data</span> ·
+                    <span class="text-warning">@Model.WithoutPriceDataCount without</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Estimated Minimum Cost</div>
+                <div class="h3 fw-bold text-success mb-0">₱@Model.TotalEstimatedMinCost.ToString("N2")</div>
+                <div class="small text-muted mt-1">Best-case total</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Estimated Maximum Cost</div>
+                <div class="h3 fw-bold text-danger mb-0">₱@Model.TotalEstimatedMaxCost.ToString("N2")</div>
+                <div class="small text-muted mt-1">Worst-case total</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="text-muted small mb-1">Average Estimated Cost</div>
+                @{
+                    var avgCost = Model.WithPriceDataCount > 0
+                        ? (Model.TotalEstimatedMinCost + Model.TotalEstimatedMaxCost) / 2
+                        : 0;
+                }
+                <div class="h3 fw-bold text-info mb-0">₱@avgCost.ToString("N2")</div>
+                <div class="small text-muted mt-1">Mid-range estimate</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Urgency Breakdown -->
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Cost Breakdown by Category</div>
+            <div class="card-body p-0">
+                @if (Model.CategoryBreakdown.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Category</th>
+                                    <th class="text-center">Items</th>
+                                    <th class="text-end">Min Cost</th>
+                                    <th class="text-end">Max Cost</th>
+                                    <th style="width:30%">% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var cat in Model.CategoryBreakdown)
+                                {
+                                    var pct = Model.TotalEstimatedMaxCost > 0
+                                        ? (double)(cat.MaxCost / Model.TotalEstimatedMaxCost) * 100
+                                        : 0;
+                                    var barColor = pct > 40 ? "bg-danger" : pct > 20 ? "bg-warning" : "bg-info";
+                                    <tr>
+                                        <td class="fw-semibold">
+                                            <a asp-action="ReplacementCosts" asp-route-filterCategory="@cat.Category" class="text-decoration-none">
+                                                @cat.Category
+                                            </a>
+                                        </td>
+                                        <td class="text-center"><span class="badge bg-secondary">@cat.Count</span></td>
+                                        <td class="text-end text-success">₱@cat.MinCost.ToString("N2")</td>
+                                        <td class="text-end text-danger">₱@cat.MaxCost.ToString("N2")</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="progress flex-grow-1" style="height:8px;">
+                                                    <div class="progress-bar @barColor" style="width:@pct.ToString("F0")%"></div>
+                                                </div>
+                                                <small class="text-muted">@pct.ToString("F1")%</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                                <tr class="table-dark fw-bold">
+                                    <td>TOTAL</td>
+                                    <td class="text-center">@Model.WithPriceDataCount</td>
+                                    <td class="text-end">₱@Model.TotalEstimatedMinCost.ToString("N2")</td>
+                                    <td class="text-end">₱@Model.TotalEstimatedMaxCost.ToString("N2")</td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center py-3">No price data available for a breakdown.</p>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><i class="bi bi-exclamation-triangle me-2"></i>By Urgency</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-danger rounded-pill" style="width:32px;">@Model.DamagedCount</span>
+                        <span>Damaged</span>
+                    </div>
+                    <a asp-action="ReplacementCosts" asp-route-filterStatus="Damaged" class="btn btn-sm btn-outline-danger">View</a>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning text-dark rounded-pill" style="width:32px;">@Model.PoorConditionCount</span>
+                        <span>Poor Condition</span>
+                    </div>
+                    <a asp-action="ReplacementCosts" asp-route-filterCondition="Poor" class="btn btn-sm btn-outline-warning">View</a>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-secondary rounded-pill" style="width:32px;">@Model.RetiredCount</span>
+                        <span>Retired</span>
+                    </div>
+                    <a asp-action="ReplacementCosts" asp-route-filterStatus="Retired" class="btn btn-sm btn-outline-secondary">View</a>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-info rounded-pill" style="width:32px;">@Model.FairConditionCount</span>
+                        <span>Fair Condition</span>
+                    </div>
+                    <a asp-action="ReplacementCosts" asp-route-filterCondition="Fair" class="btn btn-sm btn-outline-info">View</a>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary rounded-pill" style="width:32px;">@Model.MaintenanceCount</span>
+                        <span>Under Maintenance</span>
+                    </div>
+                    <a asp-action="ReplacementCosts" asp-route-filterStatus="Maintenance" class="btn btn-sm btn-outline-primary">View</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-0">Category</label>
+                <select name="filterCategory" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @if (ViewBag.Categories != null)
+                    {
+                        @foreach (var cat in (List<string>)ViewBag.Categories)
+                        {
+                            <option value="@cat" selected="@(Model.FilterCategory == cat)">@cat</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-0">Status</label>
+                <select name="filterStatus" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Damaged" selected="@(Model.FilterStatus == "Damaged")">Damaged</option>
+                    <option value="Retired" selected="@(Model.FilterStatus == "Retired")">Retired</option>
+                    <option value="Maintenance" selected="@(Model.FilterStatus == "Maintenance")">Maintenance</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-0">Condition</label>
+                <select name="filterCondition" class="form-select form-select-sm">
+                    <option value="">All Conditions</option>
+                    <option value="Poor" selected="@(Model.FilterCondition == "Poor")">Poor</option>
+                    <option value="Fair" selected="@(Model.FilterCondition == "Fair")">Fair</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="ReplacementCosts" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Equipment List -->
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-check me-2"></i>Equipment Needing Replacement</span>
+        <span class="text-muted small">@Model.EquipmentItems.Count items shown</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Equipment Name</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Condition</th>
+                    <th>Location</th>
+                    <th class="text-end">Est. Min Cost</th>
+                    <th class="text-end">Est. Max Cost</th>
+                    <th class="text-center">Confidence</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ int rowNum = 0; }
+                @foreach (var item in Model.EquipmentItems)
+                {
+                    rowNum++;
+                    var eq = item.Equipment;
+                    var statusBadge = eq.Status switch
+                    {
+                        "Damaged" => "badge-damaged",
+                        "Maintenance" => "badge-maintenance",
+                        "Retired" => "badge-retired",
+                        _ => "badge-active"
+                    };
+                    var condBadge = (eq.Condition ?? "Unknown") switch
+                    {
+                        "Excellent" => "bg-success",
+                        "Good" => "bg-primary",
+                        "Fair" => "bg-warning text-dark",
+                        "Poor" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+                    <tr class="@(eq.Status == "Damaged" ? "table-danger" : eq.Condition == "Poor" ? "table-warning" : "")">
+                        <td class="text-muted">@rowNum</td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@eq.EquipmentID" class="text-decoration-none fw-semibold">@eq.EquipmentName</a>
+                            @if (eq.SerialNumber != null)
+                            {
+                                <div class="small text-muted">SN: @eq.SerialNumber</div>
+                            }
+                        </td>
+                        <td><span class="badge bg-secondary">@eq.Category</span></td>
+                        <td><span class="badge @statusBadge">@eq.Status</span></td>
+                        <td><span class="badge @condBadge">@(eq.Condition ?? "—")</span></td>
+                        <td class="small">@(eq.Location?.LocationName ?? "—")</td>
+                        @if (item.HasPriceData)
+                        {
+                            <td class="text-end text-success fw-semibold">₱@item.CostEstimate!.EstimatedMinCost.ToString("N2")</td>
+                            <td class="text-end text-danger fw-semibold">₱@item.CostEstimate!.EstimatedMaxCost.ToString("N2")</td>
+                            <td class="text-center">
+                                @{
+                                    var confBadge = item.CostEstimate!.ConfidenceLevel switch
+                                    {
+                                        "High" => "bg-success",
+                                        "Medium" => "bg-warning text-dark",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @confBadge">@item.CostEstimate!.ConfidenceLevel</span>
+                            </td>
+                        }
+                        else
+                        {
+                            <td colspan="2" class="text-center text-muted small"><i class="bi bi-exclamation-circle me-1"></i>No price data</td>
+                            <td class="text-center"><span class="badge bg-secondary">N/A</span></td>
+                        }
+                        <td class="text-center">
+                            <a asp-action="Details" asp-route-id="@eq.EquipmentID" class="btn btn-sm btn-outline-info" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.EquipmentItems.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4">
+                            <i class="bi bi-check-circle" style="font-size:2rem;"></i>
+                            <p class="mt-2 mb-0">No equipment currently needs replacement. All equipment is in good shape!</p>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.EquipmentItems.Any())
+            {
+                <tfoot class="table-dark">
+                    <tr class="fw-bold">
+                        <td colspan="6" class="text-end">TOTAL ESTIMATED REPLACEMENT COST:</td>
+                        <td class="text-end">₱@Model.TotalEstimatedMinCost.ToString("N2")</td>
+                        <td class="text-end">₱@Model.TotalEstimatedMaxCost.ToString("N2")</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+<!-- Notes -->
+@if (Model.WithoutPriceDataCount > 0)
+{
+    <div class="alert alert-warning mt-3 d-flex align-items-center">
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <div>
+            <strong>@Model.WithoutPriceDataCount equipment item(s)</strong> don't have price data.
+            The total above only reflects items with available price ranges.
+            <a asp-controller="PriceManagement" asp-action="Create" class="alert-link">Add price data</a> to improve accuracy.
+        </div>
+    </div>
+}
+
+<div class="text-muted small mt-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Costs are estimated based on market price ranges, adjusted for equipment condition and age depreciation.
+    Actual replacement costs may vary depending on vendor, availability, and installation requirements.
+</div>
+
+@section Scripts {
+    <script>
+        // Highlight rows on hover for better readability
+        document.querySelectorAll('tbody tr').forEach(row => {
+            row.style.cursor = 'pointer';
+            row.addEventListener('click', function (e) {
+                if (e.target.tagName === 'A' || e.target.tagName === 'I' || e.target.tagName === 'BUTTON') return;
+                const link = this.querySelector('a[href*="Details"]');
+                if (link) window.location = link.href;
+            });
+        });
+    </script>
+}
+
+<!-- Mark as Damaged Modal -->
+<div class="modal fade" id="markDamagedModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="MarkDamaged" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Mark Equipment as Damaged</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Select active equipment to mark as damaged. It will be moved to the replacement list.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Equipment</label>
+                        <select name="id" class="form-select" required>
+                            <option value="">-- Select Equipment --</option>
+                            @if (ViewBag.ActiveEquipment != null)
+                            {
+                                @foreach (dynamic eq in ViewBag.ActiveEquipment)
+                                {
+                                    <option value="@eq.EquipmentID">@eq.EquipmentName (@eq.Category)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Damage Notes <span class="text-muted fw-normal">(optional)</span></label>
+                        <textarea name="damageNotes" class="form-control" rows="3" placeholder="Describe the damage or reason for replacement..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning"><i class="bi bi-exclamation-triangle me-1"></i>Mark as Damaged</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,68 @@
+@model IT15_HotelSafe.Models.Audit
+@{
+    ViewData["Title"] = "Audit Details";
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+        <span class="h4 fw-bold">Audit Details</span>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clipboard-data me-2"></i>Audit Information</div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th style="width:30%">Type</th><td><span class="badge bg-secondary">@Model.AuditType</span></td></tr>
+                    <tr><th>Date</th><td>@Model.AuditDate.ToString("MMM dd, yyyy")</td></tr>
+                    <tr><th>Auditor</th><td>@(Model.Auditor?.FullName ?? "—")</td></tr>
+                    <tr><th>Scope</th><td>@Model.Scope</td></tr>
+                    <tr><th>Status</th><td>
+                        @{ var stc = Model.Status switch { "Completed" => "badge-completed", "In Progress" => "badge-inprogress", "Cancelled" => "badge-cancelled", _ => "badge-scheduled" }; }
+                        <span class="badge @stc">@Model.Status</span>
+                    </td></tr>
+                    @if (Model.Findings != null)
+                    {
+                        <tr><th>Findings</th><td>@Model.Findings</td></tr>
+                    }
+                    @if (Model.Severity != null)
+                    {
+                        <tr><th>Severity</th><td>
+                            @{ var sc = Model.Severity switch { "Low" => "badge-minor", "Medium" => "badge-moderate", "High" => "badge-major", _ => "badge-critical" }; }
+                            <span class="badge @sc">@Model.Severity</span>
+                        </td></tr>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        @if (Model.Status != "Completed" && Model.Status != "Cancelled" && (User.IsInRole("Admin") || User.IsInRole("Auditor")))
+        {
+            <div class="card">
+                <div class="card-header"><i class="bi bi-pencil me-2"></i>Submit Findings</div>
+                <div class="card-body">
+                    <form asp-action="SubmitFindings" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.AuditID" />
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Findings</label>
+                            <textarea name="findings" class="form-control" rows="5" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Severity</label>
+                            <select name="severity" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check-lg me-1"></i>Submit & Complete</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

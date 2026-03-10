@@ -1,0 +1,261 @@
+@model IT15_HotelSafe.Models.Equipment
+@{
+    ViewData["Title"] = "Add Equipment";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-plus-circle me-2"></i>Add New Equipment</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps mb-4">
+            <div class="wizard-step completed" id="stepIndicator1">
+                <div class="wizard-step-num">1</div>
+                <div class="small mt-1">Basic Info</div>
+            </div>
+            <div class="wizard-connector"></div>
+            <div class="wizard-step" id="stepIndicator2">
+                <div class="wizard-step-num">2</div>
+                <div class="small mt-1">Status & Location</div>
+            </div>
+            <div class="wizard-connector"></div>
+            <div class="wizard-step" id="stepIndicator3">
+                <div class="wizard-step-num">3</div>
+                <div class="small mt-1">Safety Details</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-gear me-2"></i>Equipment Details</div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="equipmentForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+                    <!-- Step 1: Basic Info -->
+                    <div class="wizard-section active" id="step1">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-1-circle me-1"></i>Basic Information</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="EquipmentName" class="form-label fw-semibold"></label>
+                                <input asp-for="EquipmentName" class="form-control" id="EquipmentName" />
+                                <span asp-validation-for="EquipmentName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Category" class="form-label fw-semibold"></label>
+                                <select asp-for="Category" class="form-select" id="categorySelect">
+                                    <option value="">-- Select Category --</option>
+                                    <option>FF&E</option>
+                                    <option>Kitchen Equipment</option>
+                                    <option>HVAC</option>
+                                    <option>Safety Equipment</option>
+                                    <option>Housekeeping Equipment</option>
+                                    <option>Other</option>
+                                </select>
+                                <span asp-validation-for="Category" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="SerialNumber" class="form-label fw-semibold"></label>
+                                <input asp-for="SerialNumber" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PurchaseDate" class="form-label fw-semibold"></label>
+                                <input asp-for="PurchaseDate" class="form-control" type="date" />
+                            </div>
+                        </div>
+
+                        <!-- Price Estimate Box -->
+                        <div id="priceEstimateBox" class="border rounded p-3 mb-3" style="display:none; background:#e8f4fd; border-color:#b6d4e8 !important;">
+                            <div class="d-flex align-items-center">
+                                <div id="priceEstimateSpinner" class="spinner-border spinner-border-sm text-info me-2" style="display:none;"></div>
+                                <div id="priceEstimateContent"></div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Next <i class="bi bi-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Status & Location -->
+                    <div class="wizard-section" id="step2" style="display:none;">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-2-circle me-1"></i>Status & Location</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label asp-for="Status" class="form-label fw-semibold"></label>
+                                <select asp-for="Status" class="form-select">
+                                    <option>Active</option>
+                                    <option>Maintenance</option>
+                                    <option>Retired</option>
+                                    <option>Damaged</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="Condition" class="form-label fw-semibold"></label>
+                                <select asp-for="Condition" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    <option>Excellent</option>
+                                    <option>Good</option>
+                                    <option>Fair</option>
+                                    <option>Poor</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="LocationID" class="form-label fw-semibold">Location</label>
+                                <select asp-for="LocationID" class="form-select" asp-items="@ViewBag.Locations">
+                                    <option value="">-- Select Location --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                            <div>
+                                <button type="button" class="btn btn-outline-primary me-2" id="btnToStep3" style="display:none;" onclick="goToStep(3)">Next <i class="bi bi-arrow-right ms-1"></i></button>
+                                <button type="submit" class="btn btn-primary" id="btnSubmitStep2"><i class="bi bi-check-lg me-1"></i>Save</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Safety Equipment Details (conditional) -->
+                    <div class="wizard-section" id="step3" style="display:none;">
+                        <h6 class="fw-bold text-warning mb-3"><i class="bi bi-shield-check me-1"></i>Safety Equipment Details</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Safety Type</label>
+                                <select name="safetyTypeName" class="form-select">
+                                    <option value="">-- Select --</option>
+                                    <option>Fire Extinguisher</option>
+                                    <option>Fire Alarm</option>
+                                    <option>Emergency Light</option>
+                                    <option>Exit Sign</option>
+                                    <option>First Aid Kit</option>
+                                    <option>Smoke Detector</option>
+                                    <option>Sprinkler System</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Expiry Date</label>
+                                <input name="expiryDate" type="date" class="form-control" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Next Inspection Date</label>
+                                <input name="nextInspectionDate" type="date" class="form-control" id="safetyNextInsp" />
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(2)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        var isSafety = false;
+
+        // Category change: show/hide Step 3 and price estimate
+        document.getElementById('categorySelect').addEventListener('change', function () {
+            isSafety = this.value === 'Safety Equipment';
+            document.getElementById('stepIndicator3').style.display = isSafety ? '' : 'none';
+            var connectors = document.querySelectorAll('.wizard-connector');
+            if (connectors.length > 1) connectors[1].style.display = isSafety ? '' : 'none';
+            document.getElementById('btnToStep3').style.display = isSafety ? '' : 'none';
+            document.getElementById('btnSubmitStep2').style.display = isSafety ? 'none' : '';
+            fetchPriceEstimate();
+
+            // Smart default: set safety next inspection to +6 months
+            if (isSafety) {
+                var d = new Date();
+                d.setMonth(d.getMonth() + 6);
+                document.getElementById('safetyNextInsp').value = d.toISOString().split('T')[0];
+            }
+        });
+
+        // Wizard step navigation
+        function goToStep(step) {
+            if (step === 2) {
+                var name = document.getElementById('EquipmentName');
+                var cat = document.getElementById('categorySelect');
+                if (!name.value) { name.focus(); return; }
+                if (!cat.value) { cat.focus(); return; }
+            }
+            document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step1').classList.toggle('active', step === 1);
+            document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step2').classList.toggle('active', step === 2);
+            document.getElementById('step3').style.display = step === 3 ? 'block' : 'none';
+            document.getElementById('step3').classList.toggle('active', step === 3);
+
+            for (var i = 1; i <= 3; i++) {
+                var el = document.getElementById('stepIndicator' + i);
+                if (!el) continue;
+                if (i < step) el.className = 'wizard-step completed';
+                else if (i === step) el.className = 'wizard-step completed';
+                else el.className = 'wizard-step';
+            }
+        }
+
+        // Real-time price estimation
+        var debounceTimer;
+        function debounce(fn, delay) {
+            return function () { clearTimeout(debounceTimer); debounceTimer = setTimeout(fn, delay); };
+        }
+
+        var nameInput = document.getElementById('EquipmentName');
+        var catSelect = document.getElementById('categorySelect');
+        var priceBox = document.getElementById('priceEstimateBox');
+        var priceContent = document.getElementById('priceEstimateContent');
+        var priceSpinner = document.getElementById('priceEstimateSpinner');
+
+        nameInput.addEventListener('input', debounce(fetchPriceEstimate, 500));
+
+        function fetchPriceEstimate() {
+            var category = catSelect.value;
+            var equipmentType = nameInput.value;
+            if (!category || !equipmentType || equipmentType.length < 3) { priceBox.style.display = 'none'; return; }
+            priceSpinner.style.display = 'inline-block';
+            priceBox.style.display = 'block';
+            priceContent.innerHTML = '<span class="text-muted small">Checking price data...</span>';
+
+            fetch('/PriceManagement/GetPriceEstimate?category=' + encodeURIComponent(category) + '&equipmentType=' + encodeURIComponent(equipmentType) + '&condition=New')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    priceSpinner.style.display = 'none';
+                    if (data.minPrice && data.maxPrice) {
+                        var confBadge = data.confidence === 'High' ? 'bg-success' : data.confidence === 'Medium' ? 'bg-warning text-dark' : 'bg-secondary';
+                        priceContent.innerHTML = '<i class="bi bi-info-circle text-info me-1"></i>' +
+                            '<strong>Estimated cost:</strong> ₱' + Number(data.minPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' – ₱' + Number(data.maxPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' <span class="badge ' + confBadge + ' ms-2">' + data.confidence + '</span>' +
+                            (data.source ? ' <small class="text-muted ms-2">(' + data.source + ')</small>' : '');
+                    } else {
+                        priceContent.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>' +
+                            '<span class="text-muted">Price data not available.</span> ' +
+                            '<a href="/PriceManagement/Create?category=' + encodeURIComponent(category) + '" class="small">Add to price list?</a>';
+                    }
+                })
+                .catch(function () { priceSpinner.style.display = 'none'; priceBox.style.display = 'none'; });
+        }
+
+        // Initially hide step 3 indicator  
+        document.getElementById('stepIndicator3').style.display = 'none';
+        var connectors = document.querySelectorAll('.wizard-connector');
+        if (connectors.length > 1) connectors[1].style.display = 'none';
+    </script>
+}

@@ -1,0 +1,112 @@
+@{
+    ViewData["Title"] = "Report Incident";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-exclamation-triangle me-2"></i>Report Safety Incident</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps mb-4">
+            <div class="wizard-step completed" id="stepIndicator1">
+                <div class="wizard-step-num">1</div>
+                <div class="small mt-1">Location & Equipment</div>
+            </div>
+            <div class="wizard-connector"></div>
+            <div class="wizard-step" id="stepIndicator2">
+                <div class="wizard-step-num">2</div>
+                <div class="small mt-1">Severity & Description</div>
+            </div>
+        </div>
+
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle me-2"></i>Incident Report Form</div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="incidentForm">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Step 1: Location & Equipment -->
+                    <div class="wizard-section active" id="step1">
+                        <h6 class="fw-bold text-danger mb-3"><i class="bi bi-1-circle me-1"></i>Location & Equipment</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Location</label>
+                                <select name="LocationID" class="form-select" asp-items="@ViewBag.Locations" required id="locationSelect">
+                                    <option value="">-- Select Location --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Equipment Involved (optional)</label>
+                                <select name="EquipmentID" class="form-select" asp-items="@ViewBag.Equipment">
+                                    <option value="">-- None --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="button" class="btn btn-danger" onclick="goToStep(2)">Next <i class="bi bi-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Severity & Description -->
+                    <div class="wizard-section" id="step2" style="display:none;">
+                        <h6 class="fw-bold text-danger mb-3"><i class="bi bi-2-circle me-1"></i>Severity & Description</h6>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Severity</label>
+                            <select name="Severity" class="form-select" required id="severitySelect">
+                                <option value="">-- Select Severity --</option>
+                                <option value="Minor">Minor</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="Major">Major</option>
+                                <option value="Critical">Critical</option>
+                            </select>
+                            <div id="severityWarning" class="alert alert-danger mt-2 small py-1" style="display:none;">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>This will trigger immediate notifications to management.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Description</label>
+                            <textarea name="Description" class="form-control" rows="5" required minlength="10" maxlength="2000" placeholder="Describe the incident in detail..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                            <button type="submit" class="btn btn-danger"><i class="bi bi-send me-1"></i>Submit Report</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Severity warning
+        document.getElementById('severitySelect').addEventListener('change', function () {
+            document.getElementById('severityWarning').style.display =
+                (this.value === 'Major' || this.value === 'Critical') ? 'block' : 'none';
+        });
+
+        // Wizard step navigation
+        function goToStep(step) {
+            if (step === 2) {
+                var loc = document.getElementById('locationSelect');
+                if (!loc.value) { loc.focus(); return; }
+            }
+            document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step1').classList.toggle('active', step === 1);
+            document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step2').classList.toggle('active', step === 2);
+            document.getElementById('stepIndicator1').className = 'wizard-step ' + (step >= 1 ? 'completed' : '');
+            document.getElementById('stepIndicator2').className = 'wizard-step ' + (step >= 2 ? 'completed' : 'current');
+            if (step === 2) document.getElementById('stepIndicator2').className = 'wizard-step completed';
+        }
+    </script>
+}

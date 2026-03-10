@@ -1,0 +1,142 @@
+@{
+    ViewData["Title"] = "New Inspection";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-clipboard-plus me-2"></i>New Inspection</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps mb-4">
+            <div class="wizard-step completed" id="stepIndicator1">
+                <div class="wizard-step-num">1</div>
+                <div class="small mt-1">Equipment & Type</div>
+            </div>
+            <div class="wizard-connector"></div>
+            <div class="wizard-step" id="stepIndicator2">
+                <div class="wizard-step-num">2</div>
+                <div class="small mt-1">Results & Findings</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clipboard-check me-2"></i>Inspection Details</div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="inspectionForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                    <!-- Step 1: Equipment & Type -->
+                    <div class="wizard-section active" id="step1">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-1-circle me-1"></i>Equipment & Type</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Equipment</label>
+                                <select name="EquipmentID" class="form-select" asp-items="@ViewBag.Equipment" required id="equipmentSelect">
+                                    <option value="">-- Select Equipment --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Inspection Type</label>
+                                <select name="InspectionType" class="form-select" required id="typeSelect">
+                                    <option value="">-- Select Type --</option>
+                                    <option>Safety</option>
+                                    <option>Compliance</option>
+                                    <option>Routine</option>
+                                    <option>Emergency</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Inspection Date</label>
+                            <input name="InspectionDate" type="date" class="form-control" required value="@DateTime.Today.ToString("yyyy-MM-dd")" id="inspectionDate" />
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Next <i class="bi bi-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Results & Findings -->
+                    <div class="wizard-section" id="step2" style="display:none;">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-2-circle me-1"></i>Results & Findings</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Result</label>
+                                <select name="Result" class="form-select" required id="resultSelect">
+                                    <option value="">-- Select --</option>
+                                    <option>Pass</option>
+                                    <option>Fail</option>
+                                    <option>Needs Attention</option>
+                                    <option>Conditional Pass</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Next Inspection Date</label>
+                                <input name="NextInspectionDate" type="date" class="form-control" id="nextInspDate" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Findings</label>
+                            <textarea name="Findings" class="form-control" rows="4" maxlength="1000" placeholder="Describe findings..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Inspection</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Smart defaults (#10): auto-set NextInspectionDate to +6 months from InspectionDate
+        var inspDate = document.getElementById('inspectionDate');
+        var nextInspDate = document.getElementById('nextInspDate');
+        var resultSelect = document.getElementById('resultSelect');
+
+        function setNextDate() {
+            if (inspDate.value) {
+                var d = new Date(inspDate.value);
+                // Default: 6 months for pass, 1 month for fail/needs attention
+                var months = (resultSelect.value === 'Fail' || resultSelect.value === 'Needs Attention') ? 1 : 6;
+                d.setMonth(d.getMonth() + months);
+                nextInspDate.value = d.toISOString().split('T')[0];
+            }
+        }
+
+        inspDate.addEventListener('change', setNextDate);
+        resultSelect.addEventListener('change', setNextDate);
+
+        // Set initial next inspection date
+        setNextDate();
+
+        // Wizard step navigation
+        function goToStep(step) {
+            if (step === 2) {
+                var eq = document.getElementById('equipmentSelect');
+                var tp = document.getElementById('typeSelect');
+                if (!eq.value) { eq.focus(); return; }
+                if (!tp.value) { tp.focus(); return; }
+            }
+            document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step1').classList.toggle('active', step === 1);
+            document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step2').classList.toggle('active', step === 2);
+            document.getElementById('stepIndicator1').className = 'wizard-step ' + (step >= 1 ? 'completed' : '');
+            document.getElementById('stepIndicator2').className = 'wizard-step ' + (step >= 2 ? 'completed' : 'current');
+            if (step === 2) document.getElementById('stepIndicator2').className = 'wizard-step completed';
+        }
+    </script>
+}

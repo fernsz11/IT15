@@ -1,0 +1,60 @@
+@model List<IT15_HotelSafe.Models.Certificate>
+@{
+    ViewData["Title"] = "Certificates";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-award me-2"></i>Certificates</h2>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Compliance</a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Safety Officer"))
+        {
+            <a asp-action="UploadCertificate" class="btn btn-primary btn-sm"><i class="bi bi-upload me-1"></i>Upload Certificate</a>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Certificate #</th><th>Compliance</th><th>Regulatory Body</th><th>Issue Date</th><th>Expiry Date</th><th>Status</th><th>Document</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model)
+                        {
+                            var isExpired = c.ExpiryDate < DateTime.Today;
+                            var isExpiring = c.ExpiryDate <= DateTime.Today.AddDays(30) && !isExpired;
+                            <tr class="@(isExpired ? "table-danger" : isExpiring ? "table-warning" : "")">
+                                <td class="fw-semibold">@c.CertificateNumber</td>
+                                <td>@(c.Compliance?.ComplianceName ?? "—")</td>
+                                <td>@(c.Compliance?.RegulatoryBody ?? "—")</td>
+                                <td>@c.IssueDate.ToString("MMM dd, yyyy")</td>
+                                <td>@c.ExpiryDate.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    @{ var sc = c.Status switch { "Active" => "badge-active", "Expired" => "badge-damaged", _ => "badge-maintenance" }; }
+                                    <span class="badge @sc">@c.Status</span>
+                                </td>
+                                <td>
+                                    @if (c.DocumentPath != null)
+                                    {
+                                        <a href="@c.DocumentPath" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-pdf"></i></a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted"><i class="bi bi-award" style="font-size:3rem;"></i><p class="mt-2">No certificates found.</p></div>
+        }
+    </div>
+</div>

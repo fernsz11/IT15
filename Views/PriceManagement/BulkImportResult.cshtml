@@ -1,0 +1,50 @@
+@model IT15_HotelSafe.Models.ViewModels.BulkImportResultViewModel
+@{
+    ViewData["Title"] = "Import Results";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-clipboard-check me-2"></i>Import Results</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-6">
+                        <div class="card bg-success text-white text-center">
+                            <div class="card-body py-3">
+                                <div class="h3 mb-0">@Model.ImportedCount</div>
+                                <small>Rows Imported</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="card bg-danger text-white text-center">
+                            <div class="card-body py-3">
+                                <div class="h3 mb-0">@Model.FailedCount</div>
+                                <small>Rows Failed</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Errors.Any())
+                {
+                    <div class="alert alert-warning">
+                        <h6 class="fw-bold"><i class="bi bi-exclamation-triangle me-1"></i>Import Errors:</h6>
+                        <ul class="mb-0 small">
+                            @foreach (var err in Model.Errors)
+                            {
+                                <li>@err</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <a asp-action="Index" class="btn btn-primary"><i class="bi bi-arrow-left me-1"></i>Back to Price Management</a>
+            </div>
+        </div>
+    </div>
+</div>

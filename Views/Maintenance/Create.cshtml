@@ -1,0 +1,256 @@
+@{
+    ViewData["Title"] = "Schedule Maintenance";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-wrench me-2"></i>Schedule Maintenance</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps mb-4">
+            <div class="wizard-step completed" id="stepIndicator1">
+                <div class="wizard-step-num">1</div>
+                <div class="small mt-1">Equipment & Type</div>
+            </div>
+            <div class="wizard-connector"></div>
+            <div class="wizard-step" id="stepIndicator2">
+                <div class="wizard-step-num">2</div>
+                <div class="small mt-1">Schedule & Assign</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-wrench me-2"></i>Maintenance Details</div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post" id="maintenanceForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                    <!-- Step 1: Equipment & Type -->
+                    <div class="wizard-section active" id="step1">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-1-circle me-1"></i>Equipment & Type</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Equipment</label>
+                                <select name="EquipmentID" class="form-select" asp-items="@ViewBag.Equipment" required id="equipmentSelect">
+                                    <option value="">-- Select Equipment --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Maintenance Type</label>
+                                <select name="MaintenanceType" class="form-select" required id="typeSelect">
+                                    <option value="">-- Select Type --</option>
+                                    <option>Preventive</option>
+                                    <option>Corrective</option>
+                                    <option>Emergency</option>
+                                    <option>Inspection</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Description</label>
+                            <textarea name="Description" class="form-control" rows="3" required minlength="5" maxlength="500" placeholder="Describe the maintenance task..." id="descField"></textarea>
+                        </div>
+
+                        <!-- #8 Checklist Template -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Checklist Template <span class="checklist-template-hint">(auto-populated based on type)</span></label>
+                            <div class="checklist-container" id="checklistContainer">
+                                <div class="text-muted small text-center py-2" id="checklistPlaceholder">Select a maintenance type to load checklist items</div>
+                                <div id="checklistItems"></div>
+                                <div class="mt-2">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control" id="newChecklistItem" placeholder="Add custom checklist item..." maxlength="200" />
+                                        <button type="button" class="btn btn-outline-primary" onclick="addChecklistItem()"><i class="bi bi-plus"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="button" class="btn btn-primary" onclick="goToStep(2)">Next <i class="bi bi-arrow-right ms-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Schedule & Assign -->
+                    <div class="wizard-section" id="step2" style="display:none;">
+                        <h6 class="fw-bold text-primary mb-3"><i class="bi bi-2-circle me-1"></i>Schedule & Assign</h6>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Scheduled Date</label>
+                                <input name="ScheduledDate" type="date" class="form-control" required id="scheduledDate" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Assign To (optional)</label>
+                                <select name="AssignedTo" class="form-select" asp-items="@ViewBag.Technicians">
+                                    <option value="">-- Unassigned --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-outline-secondary" onclick="goToStep(1)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Schedule Maintenance</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Smart defaults (#10): set scheduled date based on type
+        var today = new Date();
+        var scheduledInput = document.getElementById('scheduledDate');
+
+        // Default to tomorrow
+        var tomorrow = new Date(today);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        scheduledInput.value = tomorrow.toISOString().split('T')[0];
+
+        document.getElementById('typeSelect').addEventListener('change', function () {
+            var d = new Date();
+            switch (this.value) {
+                case 'Emergency':
+                    scheduledInput.value = d.toISOString().split('T')[0]; // today
+                    break;
+                case 'Corrective':
+                    d.setDate(d.getDate() + 3);
+                    scheduledInput.value = d.toISOString().split('T')[0]; // 3 days
+                    break;
+                case 'Preventive':
+                    d.setDate(d.getDate() + 14);
+                    scheduledInput.value = d.toISOString().split('T')[0]; // 2 weeks
+                    break;
+                case 'Inspection':
+                    d.setDate(d.getDate() + 7);
+                    scheduledInput.value = d.toISOString().split('T')[0]; // 1 week
+                    break;
+            }
+            // #8 Load checklist template
+            loadChecklistTemplate(this.value);
+        });
+
+        // Wizard step navigation
+        function goToStep(step) {
+            if (step === 2) {
+                // Validate step 1
+                var eq = document.getElementById('equipmentSelect');
+                var tp = document.getElementById('typeSelect');
+                var desc = document.getElementById('descField');
+                if (!eq.value) { eq.focus(); return; }
+                if (!tp.value) { tp.focus(); return; }
+                if (!desc.value || desc.value.length < 5) { desc.focus(); return; }
+            }
+            document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step1').classList.toggle('active', step === 1);
+            document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step2').classList.toggle('active', step === 2);
+            document.getElementById('stepIndicator1').className = 'wizard-step ' + (step >= 1 ? 'completed' : '');
+            document.getElementById('stepIndicator2').className = 'wizard-step ' + (step >= 2 ? 'completed' : 'current');
+            if (step === 2) document.getElementById('stepIndicator2').className = 'wizard-step completed';
+        }
+
+        // #8 Checklist Templates
+        var checklistTemplates = {
+            'Preventive': [
+                'Inspect equipment for wear and damage',
+                'Clean and lubricate moving parts',
+                'Check electrical connections',
+                'Test safety mechanisms',
+                'Replace filters if applicable',
+                'Record equipment readings',
+                'Update maintenance log'
+            ],
+            'Corrective': [
+                'Diagnose the fault or issue',
+                'Isolate affected equipment',
+                'Perform necessary repairs',
+                'Test repaired equipment',
+                'Document root cause',
+                'Verify safety compliance'
+            ],
+            'Emergency': [
+                'Secure the area',
+                'Assess immediate safety risks',
+                'Perform emergency repair',
+                'Test critical functions',
+                'Report to supervisor',
+                'File incident report if applicable'
+            ],
+            'Inspection': [
+                'Visual inspection of equipment',
+                'Check operational status',
+                'Verify safety labels and signage',
+                'Test alarm/alert systems',
+                'Check fire extinguisher pressure',
+                'Inspect emergency exits',
+                'Document findings'
+            ]
+        };
+        var checklistCounter = 0;
+
+        function loadChecklistTemplate(type) {
+            var container = document.getElementById('checklistItems');
+            var placeholder = document.getElementById('checklistPlaceholder');
+            container.innerHTML = '';
+            var items = checklistTemplates[type] || [];
+            if (items.length > 0) {
+                placeholder.style.display = 'none';
+                items.forEach(function(item) { addChecklistItemHtml(item); });
+            } else {
+                placeholder.style.display = '';
+            }
+        }
+
+        function addChecklistItemHtml(text) {
+            checklistCounter++;
+            var container = document.getElementById('checklistItems');
+            var placeholder = document.getElementById('checklistPlaceholder');
+            placeholder.style.display = 'none';
+            var div = document.createElement('div');
+            div.className = 'checklist-item';
+            div.innerHTML = '<input type="checkbox" checked />' +
+                '<span>' + text + '</span>' +
+                '<input type="hidden" name="checklist[]" value="' + text.replace(/"/g, '&quot;') + '" />' +
+                '<i class="bi bi-x remove-checklist-item" onclick="this.parentElement.remove()"></i>';
+            container.appendChild(div);
+        }
+
+        function addChecklistItem() {
+            var input = document.getElementById('newChecklistItem');
+            var text = input.value.trim();
+            if (text) {
+                addChecklistItemHtml(text);
+                input.value = '';
+            }
+        }
+        // Add on Enter key
+        document.getElementById('newChecklistItem')?.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); addChecklistItem(); }
+        });
+
+        // Append checklist to description on form submit
+        document.getElementById('maintenanceForm').addEventListener('submit', function() {
+            var checks = document.querySelectorAll('#checklistItems .checklist-item');
+            if (checks.length > 0) {
+                var desc = document.getElementById('descField');
+                var lines = [];
+                checks.forEach(function(item) {
+                    var cb = item.querySelector('input[type="checkbox"]');
+                    var text = item.querySelector('span').textContent;
+                    lines.push((cb.checked ? '☑' : '☐') + ' ' + text);
+                });
+                desc.value = desc.value + '\n\n--- Checklist ---\n' + lines.join('\n');
+            }
+        });
+    </script>
+}

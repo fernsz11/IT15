@@ -1,0 +1,185 @@
+@model IT15_HotelSafe.Models.Equipment
+@{
+    ViewData["Title"] = "Add Damaged Equipment";
+}
+
+<div class="page-header">
+    <div>
+        <a asp-action="ReplacementCosts" class="btn btn-sm btn-outline-secondary me-2"><i class="bi bi-arrow-left"></i></a>
+        <span class="h4 fw-bold mb-0"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Add Damaged Equipment</span>
+    </div>
+</div>
+
+<div class="alert alert-info d-flex align-items-center mb-3">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <div>This form is for registering equipment that is <strong>already damaged</strong> and needs replacement. The equipment will be automatically added to the Replacement Cost Calculator.</div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-gear me-2"></i>Damaged Equipment Details</div>
+            <div class="card-body p-4">
+                <form asp-action="AddDamaged" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Category" class="form-label fw-semibold"></label>
+                            <select asp-for="Category" class="form-select" id="categorySelect">
+                                <option value="">-- Select Category --</option>
+                                @if (ViewBag.EquipmentByCategory != null)
+                                {
+                                    @foreach (var cat in ((Dictionary<string, List<string>>)ViewBag.EquipmentByCategory).Keys.OrderBy(k => k))
+                                    {
+                                        <option value="@cat" selected="@(Model?.Category == cat)">@cat</option>
+                                    }
+                                }
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EquipmentName" class="form-label fw-semibold"></label>
+                            <select asp-for="EquipmentName" class="form-select" id="equipmentNameSelect">
+                                <option value="">-- Select Category First --</option>
+                            </select>
+                            <span asp-validation-for="EquipmentName" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="SerialNumber" class="form-label fw-semibold"></label>
+                            <input asp-for="SerialNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PurchaseDate" class="form-label fw-semibold">Original Purchase Date</label>
+                            <input asp-for="PurchaseDate" class="form-control" type="date" />
+                            <small class="text-muted">Used to calculate depreciation for cost estimation</small>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Status</label>
+                            <input type="text" class="form-control bg-light" value="Damaged" disabled />
+                            <input type="hidden" name="Status" value="Damaged" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Condition" class="form-label fw-semibold"></label>
+                            <select asp-for="Condition" class="form-select">
+                                <option value="Poor">Poor</option>
+                                <option value="Fair">Fair</option>
+                            </select>
+                            <small class="text-muted">Affects replacement cost estimate</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LocationID" class="form-label fw-semibold">Location</label>
+                            <select asp-for="LocationID" class="form-select" asp-items="@ViewBag.Locations">
+                                <option value="">-- Select Location --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Price Estimate Box -->
+                    <div id="priceEstimateBox" class="border rounded p-3 mb-3" style="display:none; background:#fef3cd; border-color:#ffc107 !important;">
+                        <div class="d-flex align-items-center">
+                            <div id="priceEstimateSpinner" class="spinner-border spinner-border-sm text-warning me-2" style="display:none;"></div>
+                            <div id="priceEstimateContent"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-exclamation-triangle me-1"></i>Add Damaged Equipment</button>
+                        <a asp-action="ReplacementCosts" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Equipment data grouped by category
+        var equipmentByCategory = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.EquipmentByCategory ?? new Dictionary<string, List<string>>()));
+
+        var catSelect = document.getElementById('categorySelect');
+        var nameSelect = document.getElementById('equipmentNameSelect');
+        var priceBox = document.getElementById('priceEstimateBox');
+        var priceContent = document.getElementById('priceEstimateContent');
+        var priceSpinner = document.getElementById('priceEstimateSpinner');
+
+        // Populate equipment dropdown when category changes
+        catSelect.addEventListener('change', function () {
+            var category = this.value;
+            nameSelect.innerHTML = '';
+            priceBox.style.display = 'none';
+
+            if (!category) {
+                nameSelect.innerHTML = '<option value="">-- Select Category First --</option>';
+                return;
+            }
+
+            nameSelect.innerHTML = '<option value="">-- Select Equipment --</option>';
+            var items = equipmentByCategory[category];
+            if (items && items.length > 0) {
+                items.forEach(function (item) {
+                    var opt = document.createElement('option');
+                    opt.value = item;
+                    opt.textContent = item;
+                    nameSelect.appendChild(opt);
+                });
+            } else {
+                nameSelect.innerHTML = '<option value="">No equipment types available</option>';
+            }
+        });
+
+        // Fetch price estimate when equipment is selected
+        nameSelect.addEventListener('change', fetchPriceEstimate);
+
+        function fetchPriceEstimate() {
+            var category = catSelect.value;
+            var equipmentType = nameSelect.value;
+            if (!category || !equipmentType) {
+                priceBox.style.display = 'none';
+                return;
+            }
+            priceSpinner.style.display = 'inline-block';
+            priceBox.style.display = 'block';
+            priceContent.innerHTML = '<span class="text-muted small">Checking replacement cost...</span>';
+
+            fetch('/PriceManagement/GetPriceEstimate?category=' + encodeURIComponent(category) + '&equipmentType=' + encodeURIComponent(equipmentType) + '&condition=New')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    priceSpinner.style.display = 'none';
+                    if (data.minPrice && data.maxPrice) {
+                        var confBadge = data.confidence === 'High' ? 'bg-success' : data.confidence === 'Medium' ? 'bg-warning text-dark' : 'bg-secondary';
+                        priceContent.innerHTML = '<i class="bi bi-calculator text-warning me-1"></i>' +
+                            '<strong>Est. replacement cost:</strong> ₱' + Number(data.minPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' – ₱' + Number(data.maxPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' <span class="badge ' + confBadge + ' ms-2">' + data.confidence + '</span>' +
+                            (data.source ? ' <small class="text-muted ms-2">(' + data.source + ')</small>' : '');
+                    } else {
+                        priceContent.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>' +
+                            '<span class="text-muted">No price data available for cost estimation.</span>';
+                    }
+                })
+                .catch(function () {
+                    priceSpinner.style.display = 'none';
+                    priceBox.style.display = 'none';
+                });
+        }
+
+        // If category is pre-selected (e.g. validation error), populate equipment dropdown
+        var preselectedName = '@(Model?.EquipmentName ?? "")';
+        if (catSelect.value) {
+            catSelect.dispatchEvent(new Event('change'));
+            if (preselectedName) {
+                setTimeout(function() { nameSelect.value = preselectedName; }, 100);
+            }
+        }
+    </script>
+}

@@ -1,0 +1,32 @@
+@model IT15_HotelSafe.Models.Incident
+@{
+    ViewData["Title"] = "Delete Incident";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</div>
+            <div class="card-body">
+                <p>Are you sure you want to delete this incident? It can be restored later from the Archive.</p>
+                <table class="table table-borderless">
+                    <tr><th>Date</th><td>@Model.IncidentDate.ToString("MMM dd, yyyy HH:mm")</td></tr>
+                    <tr><th>Description</th><td>@Model.Description</td></tr>
+                    <tr><th>Severity</th><td><span class="badge @(Model.Severity == "Critical" ? "bg-danger" : Model.Severity == "Major" ? "bg-warning text-dark" : "bg-info")">@Model.Severity</span></td></tr>
+                    <tr><th>Location</th><td>@(Model.Location?.LocationName ?? "—")</td></tr>
+                    <tr><th>Equipment</th><td>@(Model.Equipment?.EquipmentName ?? "—")</td></tr>
+                    <tr><th>Reported By</th><td>@(Model.Reporter?.FullName ?? "—")</td></tr>
+                    <tr><th>Status</th><td>@Model.Status</td></tr>
+                </table>
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.IncidentID" />
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

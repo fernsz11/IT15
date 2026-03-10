@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Maintenance Calendar";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-calendar3 me-2"></i>Maintenance Calendar</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list me-1"></i>List View</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.9/index.global.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var cal = new FullCalendar.Calendar(document.getElementById('calendar'), {
+                initialView: 'dayGridMonth',
+                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth' },
+                events: '@Url.Action("GetCalendarEvents")',
+                eventClick: function (info) {
+                    if (info.event.url) { window.location.href = info.event.url; info.jsEvent.preventDefault(); }
+                },
+                height: 'auto'
+            });
+            cal.render();
+        });
+    </script>
+}

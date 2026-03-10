@@ -1,0 +1,31 @@
+@model IT15_HotelSafe.Models.Maintenance
+@{
+    ViewData["Title"] = "Delete Maintenance";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</div>
+            <div class="card-body">
+                <p>Are you sure you want to delete this maintenance record? It can be restored later from the Archive.</p>
+                <table class="table table-borderless">
+                    <tr><th>Type</th><td>@Model.MaintenanceType</td></tr>
+                    <tr><th>Description</th><td>@Model.Description</td></tr>
+                    <tr><th>Equipment</th><td>@(Model.Equipment?.EquipmentName ?? "—")</td></tr>
+                    <tr><th>Scheduled</th><td>@Model.ScheduledDate.ToString("MMM dd, yyyy")</td></tr>
+                    <tr><th>Assigned To</th><td>@(Model.AssignedUser?.FullName ?? "Unassigned")</td></tr>
+                    <tr><th>Status</th><td>@Model.Status</td></tr>
+                </table>
+                <form asp-action="Delete" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.MaintenanceID" />
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

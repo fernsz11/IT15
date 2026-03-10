@@ -1,0 +1,82 @@
+@model List<IT15_HotelSafe.Models.Audit>
+@{
+    ViewData["Title"] = "Audit Log";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-clipboard-data me-2"></i>Audit Log</h2>
+    <div class="d-flex gap-2">
+        <a asp-action="Reports" class="btn btn-outline-info btn-sm"><i class="bi bi-bar-chart me-1"></i>Reports</a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Auditor"))
+        {
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Schedule Audit</a>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option>Internal</option><option>External</option><option>Compliance</option><option>Safety</option><option>Financial</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option>Scheduled</option><option>In Progress</option><option>Completed</option><option>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Date</th><th>Type</th><th>Scope</th><th>Auditor</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model)
+                        {
+                            <tr>
+                                <td>@a.AuditDate.ToString("MMM dd, yyyy")</td>
+                                <td><span class="badge bg-secondary">@a.AuditType</span></td>
+                                <td>@a.Scope[..Math.Min(60, a.Scope.Length)]</td>
+                                <td>@(a.Auditor?.FullName ?? "—")</td>
+                                <td>
+                                    @if (a.Severity != null)
+                                    {
+                                        var sc = a.Severity switch { "Low" => "badge-minor", "Medium" => "badge-moderate", "High" => "badge-major", _ => "badge-critical" };
+                                        <span class="badge @sc">@a.Severity</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @{ var stc = a.Status switch { "Completed" => "badge-completed", "In Progress" => "badge-inprogress", "Cancelled" => "badge-cancelled", _ => "badge-scheduled" }; }
+                                    <span class="badge @stc">@a.Status</span>
+                                </td>
+                                <td><a asp-action="Details" asp-route-id="@a.AuditID" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-5 text-center text-muted"><i class="bi bi-clipboard" style="font-size:3rem;"></i><p class="mt-2">No audit records found.</p></div>
+        }
+    </div>
+</div>

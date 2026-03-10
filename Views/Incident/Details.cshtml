@@ -1,0 +1,110 @@
+@model IT15_HotelSafe.Models.Incident
+@{
+    ViewData["Title"] = "Incident Details";
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h2 class="mb-0"><i class="bi bi-exclamation-triangle me-2"></i>Incident #@Model.IncidentID</h2>
+        @{ var sevClass = Model.Severity switch { "Minor" => "badge-minor", "Moderate" => "badge-moderate", "Major" => "badge-major", _ => "badge-critical" }; }
+        <span class="badge @sevClass">@Model.Severity</span>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-exclamation-triangle me-2"></i>Incident Report</div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th style="width:30%">Date/Time</th><td>@Model.IncidentDate.ToString("MMM dd, yyyy HH:mm")</td></tr>
+                    <tr><th>Location</th><td>@(Model.Location?.LocationName ?? "—")</td></tr>
+                    <tr><th>Equipment</th><td>
+                        @if (Model.Equipment != null)
+                        {
+                            <a asp-controller="Equipment" asp-action="Details" asp-route-id="@Model.EquipmentID">@Model.Equipment.EquipmentName</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">None</span>
+                        }
+                    </td></tr>
+                    <tr><th>Reported By</th><td>@(Model.Reporter?.FullName ?? "—")</td></tr>
+                    <tr><th>Status</th><td>
+                        @{ var stClass = Model.Status switch { "Open" => "badge-open", "Under Investigation" => "badge-investigating", "Resolved" => "badge-resolved", _ => "badge-closed" }; }
+                        <span class="badge @stClass">@Model.Status</span>
+                    </td></tr>
+                    <tr><th>Description</th><td>@Model.Description</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning me-2"></i>Update Status</div>
+            <div class="card-body">
+                @if (Model.Status != "Closed")
+                {
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.IncidentID" />
+                        @if (Model.Status == "Open")
+                        {
+                            <button name="newStatus" value="Under Investigation" class="btn btn-warning w-100 mb-2"><i class="bi bi-search me-1"></i>Start Investigation</button>
+                        }
+                        @if (Model.Status == "Under Investigation")
+                        {
+                            <button name="newStatus" value="Resolved" class="btn btn-success w-100 mb-2"><i class="bi bi-check-lg me-1"></i>Mark Resolved</button>
+                        }
+                        @if (Model.Status == "Resolved" || Model.Status == "Under Investigation")
+                        {
+                            <button name="newStatus" value="Closed" class="btn btn-secondary w-100"><i class="bi bi-x-circle me-1"></i>Close Incident</button>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <p class="text-muted text-center">Incident is closed</p>
+                }
+            </div>
+        </div>
+
+        <!-- #12 Comments Thread -->
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-chat-dots me-2"></i>Notes & Comments</div>
+            <div class="card-body p-0">
+                <div class="comment-thread" id="commentThread">
+                    @{
+                        var comments = ViewBag.Comments as List<IT15_HotelSafe.Models.Comment>;
+                    }
+                    @if (comments != null && comments.Any())
+                    {
+                        @foreach (var c in comments)
+                        {
+                            <div class="comment-item">
+                                <div class="d-flex justify-content-between">
+                                    <span class="comment-author">@(c.Author?.FullName ?? "System")</span>
+                                    <span class="comment-date">@c.CreatedDate.ToString("MMM dd, HH:mm")</span>
+                                </div>
+                                <div class="comment-text">@c.Text</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-3" id="noComments"><small>No comments yet</small></div>
+                    }
+                </div>
+                <div class="p-2 border-top comment-form">
+                    <form asp-action="AddComment" method="post" class="d-flex gap-2">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="entityId" value="@Model.IncidentID" />
+                        <textarea name="text" class="form-control form-control-sm" rows="1" placeholder="Add a note..." required maxlength="1000"></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

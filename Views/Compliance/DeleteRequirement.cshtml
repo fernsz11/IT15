@@ -1,0 +1,30 @@
+@model IT15_HotelSafe.Models.Compliance
+@{
+    ViewData["Title"] = "Delete Compliance Requirement";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</div>
+            <div class="card-body">
+                <p>Are you sure you want to delete this compliance requirement? It can be restored later from the Archive.</p>
+                <table class="table table-borderless">
+                    <tr><th>Name</th><td>@Model.ComplianceName</td></tr>
+                    <tr><th>Regulatory Body</th><td>@Model.RegulatoryBody</td></tr>
+                    <tr><th>Frequency</th><td>Every @Model.FrequencyDays days</td></tr>
+                    <tr><th>Mandatory</th><td>@(Model.IsMandatory ? "Yes" : "No")</td></tr>
+                    <tr><th>Certificates</th><td>@Model.Certificates.Count</td></tr>
+                </table>
+                <form asp-action="DeleteRequirement" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.ComplianceID" />
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,100 @@
+@model IT15_HotelSafe.Models.ViewModels.TwoFactorVerifyViewModel
+@{
+    ViewData["Title"] = "Two-Factor Authentication";
+    Layout = "_Layout";
+}
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <div class="text-center mb-4">
+            <div class="login-logo">
+                <img src="~/images/logo.png" alt="HotelSafe Logo" style="width: 100px; height: 100px; object-fit: contain;" />
+            </div>
+            <h4 class="fw-bold" style="color: var(--hs-primary);">Two-Factor Verification</h4>
+            <p class="text-muted small" id="instructionText">
+                @if (Model.UseRecoveryCode)
+                {
+                    @:Enter one of your recovery codes to sign in.
+                }
+                else
+                {
+                    @:Enter the 6-digit code from your authenticator app.
+                }
+            </p>
+        </div>
+
+        <div asp-validation-summary="All" class="alert alert-danger small" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+        <form asp-action="VerifyTwoFactor" asp-controller="Account" method="post" id="verifyForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="Username" />
+            <input type="hidden" asp-for="RememberMe" />
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input type="hidden" asp-for="UseRecoveryCode" id="useRecoveryCode" />
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" id="codeLabel">
+                    @(Model.UseRecoveryCode ? "Recovery Code" : "Verification Code")
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                    <input asp-for="Code" class="form-control text-center"
+                           placeholder="@(Model.UseRecoveryCode ? "XXXX-XXXX" : "000000")"
+                           autofocus autocomplete="one-time-code"
+                           style="font-size: 1.2rem; letter-spacing: 0.3rem;" />
+                </div>
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn w-100 fw-semibold py-2 mb-3" style="background: linear-gradient(135deg, var(--hs-primary), var(--hs-secondary)); color: #fff;">
+                <i class="bi bi-check-circle me-1"></i> Verify
+            </button>
+
+            <div class="text-center">
+                @if (Model.UseRecoveryCode)
+                {
+                    <a href="javascript:void(0)" onclick="toggleRecoveryMode(false)" class="small text-decoration-none" style="color: var(--hs-primary);">
+                        <i class="bi bi-phone me-1"></i>Use authenticator code instead
+                    </a>
+                }
+                else
+                {
+                    <a href="javascript:void(0)" onclick="toggleRecoveryMode(true)" class="small text-decoration-none" style="color: var(--hs-primary);">
+                        <i class="bi bi-key me-1"></i>Use a recovery code instead
+                    </a>
+                }
+            </div>
+
+            <hr class="my-3" />
+            <div class="text-center">
+                <a asp-action="Login" asp-controller="Account" class="small text-muted text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i>Back to login
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleRecoveryMode(useRecovery) {
+            document.getElementById('useRecoveryCode').value = useRecovery;
+            var codeInput = document.querySelector('input[name="Code"]');
+            var label = document.getElementById('codeLabel');
+            var instruction = document.getElementById('instructionText');
+            codeInput.value = '';
+
+            if (useRecovery) {
+                codeInput.placeholder = 'XXXX-XXXX';
+                label.textContent = 'Recovery Code';
+                instruction.textContent = 'Enter one of your recovery codes to sign in.';
+            } else {
+                codeInput.placeholder = '000000';
+                label.textContent = 'Verification Code';
+                instruction.textContent = 'Enter the 6-digit code from your authenticator app.';
+            }
+            codeInput.focus();
+        }
+    </script>
+}

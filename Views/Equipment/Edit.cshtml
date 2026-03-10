@@ -1,0 +1,156 @@
+@model IT15_HotelSafe.Models.Equipment
+@{
+    ViewData["Title"] = "Edit Equipment";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-pencil-square me-2"></i>Edit Equipment</h2>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-gear me-2"></i>Equipment Details</div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="EquipmentID" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" style="display:@(ViewData.ModelState.ErrorCount > 0 ? "block" : "none")"></div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="EquipmentName" class="form-label fw-semibold"></label>
+                            <input asp-for="EquipmentName" class="form-control" />
+                            <span asp-validation-for="EquipmentName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Category" class="form-label fw-semibold"></label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="">-- Select Category --</option>
+                                <option>FF&E</option>
+                                <option>Kitchen Equipment</option>
+                                <option>HVAC</option>
+                                <option>Safety Equipment</option>
+                                <option>Housekeeping Equipment</option>
+                                <option>Other</option>
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="SerialNumber" class="form-label fw-semibold"></label>
+                            <input asp-for="SerialNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PurchaseDate" class="form-label fw-semibold"></label>
+                            <input asp-for="PurchaseDate" class="form-control" type="date" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="Status" class="form-label fw-semibold"></label>
+                            <select asp-for="Status" class="form-select">
+                                <option>Active</option>
+                                <option>Maintenance</option>
+                                <option>Retired</option>
+                                <option>Damaged</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Condition" class="form-label fw-semibold"></label>
+                            <select asp-for="Condition" class="form-select">
+                                <option value="">-- Select --</option>
+                                <option>Excellent</option>
+                                <option>Good</option>
+                                <option>Fair</option>
+                                <option>Poor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LocationID" class="form-label fw-semibold">Location</label>
+                            <select asp-for="LocationID" class="form-select" asp-items="@ViewBag.Locations">
+                                <option value="">-- Select Location --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Update</button>
+                        <a asp-action="Details" asp-route-id="@Model.EquipmentID" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+
+                    <!-- Price Estimate Box -->
+                    <div id="priceEstimateBox" class="border rounded p-3 mt-3" style="display:none; background:#e8f4fd; border-color:#b6d4e8 !important;">
+                        <div class="d-flex align-items-center">
+                            <div id="priceEstimateSpinner" class="spinner-border spinner-border-sm text-info me-2" style="display:none;"></div>
+                            <div id="priceEstimateContent"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        var debounceTimer;
+        function debounce(fn, delay) {
+            return function () {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(fn, delay);
+            };
+        }
+
+        var nameInput = document.getElementById('EquipmentName');
+        var catSelect = document.querySelector('[name="Category"]');
+        var condSelect = document.querySelector('[name="Condition"]');
+        var priceBox = document.getElementById('priceEstimateBox');
+        var priceContent = document.getElementById('priceEstimateContent');
+        var priceSpinner = document.getElementById('priceEstimateSpinner');
+
+        nameInput.addEventListener('input', debounce(fetchPriceEstimate, 500));
+        catSelect.addEventListener('change', fetchPriceEstimate);
+        if (condSelect) condSelect.addEventListener('change', fetchPriceEstimate);
+
+        function fetchPriceEstimate() {
+            var category = catSelect.value;
+            var equipmentType = nameInput.value;
+            var condition = condSelect ? condSelect.value : 'New';
+            if (!category || !equipmentType || equipmentType.length < 3) {
+                priceBox.style.display = 'none';
+                return;
+            }
+            priceSpinner.style.display = 'inline-block';
+            priceBox.style.display = 'block';
+            priceContent.innerHTML = '<span class="text-muted small">Checking price data...</span>';
+
+            fetch('/PriceManagement/GetPriceEstimate?category=' + encodeURIComponent(category) + '&equipmentType=' + encodeURIComponent(equipmentType) + '&condition=' + encodeURIComponent(condition))
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    priceSpinner.style.display = 'none';
+                    if (data.minPrice && data.maxPrice) {
+                        var confBadge = data.confidence === 'High' ? 'bg-success' : data.confidence === 'Medium' ? 'bg-warning text-dark' : 'bg-secondary';
+                        priceContent.innerHTML = '<i class="bi bi-info-circle text-info me-1"></i>' +
+                            '<strong>Estimated cost:</strong> ₱' + Number(data.minPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' – ₱' + Number(data.maxPrice).toLocaleString('en-PH', { minimumFractionDigits: 2 }) +
+                            ' <span class="badge ' + confBadge + ' ms-2">' + data.confidence + '</span>';
+                    } else {
+                        priceContent.innerHTML = '<i class="bi bi-exclamation-triangle text-warning me-1"></i>' +
+                            '<span class="text-muted">Price data not available.</span>';
+                    }
+                })
+                .catch(function () {
+                    priceSpinner.style.display = 'none';
+                    priceBox.style.display = 'none';
+                });
+        }
+
+        // Auto-fetch on page load
+        fetchPriceEstimate();
+    </script>
+}

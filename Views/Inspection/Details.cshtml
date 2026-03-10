@@ -1,0 +1,34 @@
+@model IT15_HotelSafe.Models.Inspection
+@{
+    ViewData["Title"] = "Inspection Details";
+}
+
+<div class="page-header">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+        <h2 class="mb-0"><i class="bi bi-clipboard-check me-2"></i>Inspection Details</h2>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clipboard-check me-2"></i>Inspection Record</div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th style="width:30%">Equipment</th><td><a asp-controller="Equipment" asp-action="Details" asp-route-id="@Model.EquipmentID">@(Model.Equipment?.EquipmentName ?? "—")</a></td></tr>
+                    <tr><th>Location</th><td>@(Model.Equipment?.Location?.LocationName ?? "—")</td></tr>
+                    <tr><th>Type</th><td><span class="badge bg-secondary">@Model.InspectionType</span></td></tr>
+                    <tr><th>Date</th><td>@Model.InspectionDate.ToString("MMM dd, yyyy")</td></tr>
+                    <tr><th>Result</th><td>
+                        @{ var rClass = Model.Result switch { "Pass" => "badge-pass", "Fail" => "badge-fail", _ => "badge-attention" }; }
+                        <span class="badge @rClass">@Model.Result</span>
+                    </td></tr>
+                    <tr><th>Inspected By</th><td>@(Model.Inspector?.FullName ?? "—")</td></tr>
+                    <tr><th>Findings</th><td>@(Model.Findings ?? "No findings recorded")</td></tr>
+                    <tr><th>Next Inspection</th><td>@(Model.NextInspectionDate?.ToString("MMM dd, yyyy") ?? "—")</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

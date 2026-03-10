@@ -1,0 +1,385 @@
+@model IT15_HotelSafe.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Safety Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h2><i class="bi bi-shield-check me-2"></i>Safety Dashboard</h2>
+        <p class="text-muted mb-0">Welcome back, <strong>@Model.CurrentUserName</strong> <span class="badge bg-info">@Model.CurrentUserRole</span></p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Inspection" asp-action="Create" class="btn btn-info btn-sm"><i class="bi bi-clipboard-plus me-1"></i>New Inspection</a>
+        <a asp-controller="Incident" asp-action="Create" class="btn btn-danger btn-sm"><i class="bi bi-exclamation-triangle me-1"></i>Report Incident</a>
+    </div>
+</div>
+
+<!-- Alert Banner -->
+@if (Model.OverdueInspections > 0 || Model.CriticalIncidents > 0 || Model.ExpiringSoonCertificates > 0)
+{
+    <div class="alert alert-danger d-flex align-items-center mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div>
+            <strong>Attention Required!</strong>
+            @if (Model.OverdueInspections > 0)
+            {
+                <span class="ms-2">@Model.OverdueInspections overdue inspection(s)</span>
+            }
+            @if (Model.CriticalIncidents > 0)
+            {
+                <span class="ms-2">@Model.CriticalIncidents critical incident(s)</span>
+            }
+            @if (Model.ExpiringSoonCertificates > 0)
+            {
+                <span class="ms-2">@Model.ExpiringSoonCertificates expiring certificate(s)</span>
+            }
+        </div>
+    </div>
+}
+
+<!-- Row 1: Safety Overview Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card h-100 border-start border-4 border-info">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-info bg-opacity-10 text-info me-3"><i class="bi bi-shield-fill-check"></i></div>
+                <div>
+                    <div class="stat-value text-info">@Model.ActiveSafetyEquipment</div>
+                    <div class="text-muted small">Active Safety Equipment</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card h-100 border-start border-4 @(Model.OverdueInspections > 0 ? "border-danger" : "border-success")">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon @(Model.OverdueInspections > 0 ? "bg-danger bg-opacity-10 text-danger" : "bg-success bg-opacity-10 text-success") me-3"><i class="bi bi-clock-history"></i></div>
+                <div>
+                    <div class="stat-value @(Model.OverdueInspections > 0 ? "text-danger" : "text-success")">@Model.OverdueInspections</div>
+                    <div class="text-muted small">Overdue Inspections</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card h-100 border-start border-4 border-warning">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning me-3"><i class="bi bi-exclamation-triangle"></i></div>
+                <div>
+                    <div class="stat-value text-warning">@Model.OpenIncidents</div>
+                    <div class="text-muted small">Open Incidents</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6">
+        <div class="card stat-card h-100 border-start border-4 @(Model.ExpiringSoonCertificates > 0 ? "border-warning" : "border-success")">
+            <div class="card-body d-flex align-items-center">
+                <div class="stat-icon @(Model.ExpiringSoonCertificates > 0 ? "bg-warning bg-opacity-10 text-warning" : "bg-success bg-opacity-10 text-success") me-3"><i class="bi bi-file-earmark-check"></i></div>
+                <div>
+                    <div class="stat-value @(Model.ExpiringSoonCertificates > 0 ? "text-warning" : "text-success")">@Model.ExpiringSoonCertificates</div>
+                    <div class="text-muted small">Expiring Certificates</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 2: Inspection Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-clipboard-data me-2"></i>Inspection Summary</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted">This Month</span>
+                    <span class="badge bg-primary fs-6">@Model.TotalInspectionsThisMonth</span>
+                </div>
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span><i class="bi bi-check-circle text-success me-1"></i>Passed</span>
+                        <span class="fw-bold text-success">@Model.PassedInspections</span>
+                    </div>
+                    @{ var totalI = Model.PassedInspections + Model.FailedInspections + Model.ConditionalInspections; var pctPass = totalI > 0 ? (int)(Model.PassedInspections * 100.0 / totalI) : 0; }
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div class="progress-bar bg-success" style="width: @(pctPass)%"></div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span><i class="bi bi-exclamation-circle text-warning me-1"></i>Conditional</span>
+                        <span class="fw-bold text-warning">@Model.ConditionalInspections</span>
+                    </div>
+                    @{ var pctCond = totalI > 0 ? (int)(Model.ConditionalInspections * 100.0 / totalI) : 0; }
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div class="progress-bar bg-warning" style="width: @(pctCond)%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span><i class="bi bi-x-circle text-danger me-1"></i>Failed</span>
+                        <span class="fw-bold text-danger">@Model.FailedInspections</span>
+                    </div>
+                    @{ var pctFail = totalI > 0 ? (int)(Model.FailedInspections * 100.0 / totalI) : 0; }
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar bg-danger" style="width: @(pctFail)%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Equipment Health</div>
+            <div class="card-body">
+                <canvas id="equipHealthChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Incident Breakdown</div>
+            <div class="card-body d-flex flex-column justify-content-center">
+                <div class="text-center mb-3">
+                    <span class="display-4 fw-bold text-warning">@(Model.OpenIncidents + Model.ResolvedIncidentsThisMonth)</span>
+                    <p class="text-muted small">Total Incidents Tracked</p>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="fw-bold text-warning">@Model.OpenIncidents</div>
+                        <small class="text-muted">Open</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-danger">@Model.CriticalIncidents</div>
+                        <small class="text-muted">Critical</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-success">@Model.ResolvedIncidentsThisMonth</div>
+                        <small class="text-muted">Resolved</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 3: Due Safety Equipment & Recent Inspections -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-event me-2"></i>Upcoming / Overdue Inspections</span>
+                <a asp-controller="Inspection" asp-action="DueInspections" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.DueSafetyEquipment.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Equipment</th><th>Type</th><th>Due Date</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var se in Model.DueSafetyEquipment)
+                                {
+                                    var isOverdue = se.NextInspectionDate < DateTime.Today;
+                                    <tr class="@(isOverdue ? "table-danger" : "")">
+                                        <td>@(se.Equipment?.EquipmentName ?? "—")</td>
+                                        <td>@se.TypeName</td>
+                                        <td>
+                                            @se.NextInspectionDate.ToString("MMM dd, yyyy")
+                                            @if (isOverdue)
+                                            {
+                                                <span class="badge bg-danger ms-1">OVERDUE</span>
+                                            }
+                                        </td>
+                                        <td><span class="badge @(se.Status == "Active" ? "bg-success" : "bg-danger")">@se.Status</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted">
+                        <i class="bi bi-check-circle fs-2"></i>
+                        <p class="mt-2 mb-0">All inspections are on schedule!</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-text me-2"></i>Recent Inspections</span>
+                <a asp-controller="Inspection" asp-action="Index" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentInspections.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Equipment</th><th>Type</th><th>Date</th><th>Result</th></tr></thead>
+                            <tbody>
+                                @foreach (var ins in Model.RecentInspections)
+                                {
+                                    var rc = ins.Result switch { "Pass" => "bg-success", "Fail" => "bg-danger", _ => "bg-warning text-dark" };
+                                    <tr>
+                                        <td>@(ins.Equipment?.EquipmentName ?? "—")</td>
+                                        <td><span class="badge bg-secondary">@ins.InspectionType</span></td>
+                                        <td>@ins.InspectionDate.ToString("MMM dd, yyyy")</td>
+                                        <td><span class="badge @rc">@ins.Result</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted">
+                        <p class="mb-0">No recent inspections</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row 4: Recent Incidents & Compliance/Quick Actions -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-octagon me-2"></i>Recent Incidents</span>
+                <a asp-controller="Incident" asp-action="Index" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentIncidents.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var inc in Model.RecentIncidents)
+                        {
+                            var sevClass = inc.Severity switch { "Critical" => "bg-danger", "Major" => "bg-warning text-dark", "Minor" => "bg-info", _ => "bg-secondary" };
+                            <a href="@Url.Action("Details", "Incident", new { id = inc.IncidentID })" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <p class="mb-1 small">@inc.Description[..Math.Min(80, inc.Description.Length)]@(inc.Description.Length > 80 ? "..." : "")</p>
+                                        <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>@(inc.Location?.LocationName ?? "—")</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge @sevClass">@inc.Severity</span>
+                                        <br /><small class="text-muted">@inc.IncidentDate.ToString("MMM dd")</small>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted">
+                        <i class="bi bi-check-circle fs-2"></i>
+                        <p class="mt-2 mb-0">No recent incidents</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a asp-controller="Inspection" asp-action="Create" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-clipboard-plus d-block mb-1" style="font-size:1.5rem;"></i>New Inspection
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Incident" asp-action="Create" class="btn btn-outline-danger w-100 py-3">
+                            <i class="bi bi-exclamation-triangle d-block mb-1" style="font-size:1.5rem;"></i>Report Incident
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Inspection" asp-action="DueInspections" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-calendar-check d-block mb-1" style="font-size:1.5rem;"></i>Due Inspections
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Compliance" asp-action="Index" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-file-earmark-check d-block mb-1" style="font-size:1.5rem;"></i>Compliance
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Compliance" asp-action="Certificates" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-award d-block mb-1" style="font-size:1.5rem;"></i>Certificates
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Equipment" asp-action="Index" class="btn btn-outline-secondary w-100 py-3">
+                            <i class="bi bi-gear d-block mb-1" style="font-size:1.5rem;"></i>Equipment
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notifications -->
+<div class="row g-3">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell me-2"></i>Recent Notifications</span>
+                <a asp-controller="Notification" asp-action="Index" class="btn btn-sm btn-outline-light">View All</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.RecentNotifications.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var n in Model.RecentNotifications)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge @(n.Status == "Unread" ? "bg-primary" : "bg-secondary") me-2">@(n.Status == "Unread" ? "New" : "Read")</span>
+                                    <span class="small">@n.Message</span>
+                                </div>
+                                <small class="text-muted">@n.CreatedDate.ToString("MMM dd, HH:mm")</small>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 text-center text-muted"><p class="mb-0">No notifications</p></div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById('equipHealthChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Active', 'Under Maintenance', 'Damaged'],
+                datasets: [{
+                    data: [@Model.ActiveEquipment, @Model.EquipmentInMaintenance, @Model.DamagedEquipment],
+                    backgroundColor: ['#198754', '#ffc107', '#dc3545'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 15 } }
+                }
+            }
+        });
+    </script>
+}

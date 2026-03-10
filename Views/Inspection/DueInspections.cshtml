@@ -1,0 +1,52 @@
+@model List<IT15_HotelSafe.Models.SafetyEquipment>
+@{
+    ViewData["Title"] = "Due Inspections";
+}
+
+<div class="page-header">
+    <h2><i class="bi bi-clock me-2"></i>Due Inspections (Next 14 Days)</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Inspections</a>
+</div>
+
+@if (Model.Any())
+{
+    <div class="row g-3">
+        @foreach (var se in Model)
+        {
+            var isOverdue = se.NextInspectionDate < DateTime.Today;
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 @(isOverdue ? "border-danger" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <h6 class="fw-bold mb-0">@(se.Equipment?.EquipmentName ?? "Unknown")</h6>
+                            @if (isOverdue)
+                            {
+                                <span class="badge bg-danger">OVERDUE</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Due Soon</span>
+                            }
+                        </div>
+                        <p class="small text-muted mb-1"><i class="bi bi-geo-alt me-1"></i>@(se.Equipment?.Location?.LocationName ?? "—")</p>
+                        <p class="small mb-1"><strong>Type:</strong> @se.TypeName</p>
+                        <p class="small mb-1"><strong>Last Inspection:</strong> @(se.LastInspectionDate?.ToString("MMM dd, yyyy") ?? "Never")</p>
+                        <p class="small mb-2 @(isOverdue ? "text-danger fw-bold" : "")"><strong>Due:</strong> @se.NextInspectionDate.ToString("MMM dd, yyyy")</p>
+                        <a asp-action="Create" asp-route-equipmentId="@se.EquipmentID" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-clipboard-check me-1"></i>Inspect Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-check-circle" style="font-size: 3rem;"></i>
+            <p class="mt-2">No inspections due in the next 14 days.</p>
+        </div>
+    </div>
+}

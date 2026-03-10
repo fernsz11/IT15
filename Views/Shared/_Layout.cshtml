@@ -1,0 +1,384 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HotelSafe Pro</title>
+    <link rel="icon" type="image/png" href="~/images/logo.png?v=2" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <!-- Brand -->
+            <div class="sidebar-brand">
+                <a href="@Url.Action("Dashboard","Home")" class="d-flex align-items-center text-decoration-none">
+                    <img src="~/images/logo.png?v=2" alt="HotelSafe" class="sidebar-logo" />
+                    <div class="sidebar-brand-text">
+                        <span class="fw-bold text-white" style="font-size:1.1rem;">HotelSafe</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="sidebar-search">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-0 text-white-50"><i class="bi bi-search"></i></span>
+                    <input type="text" id="sidebarSearch" class="form-control bg-transparent border-0 text-white sidebar-search-input" placeholder="Search..." autocomplete="off" />
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="sidebar-nav">
+                <ul class="sidebar-menu" id="sidebarMenu">
+                    <li class="sidebar-menu-label">DAILY TASKS</li>
+                    <li>
+                        <a href="@Url.Action("Dashboard","Home")" class="sidebar-link @(ViewData["Title"]?.ToString()?.Contains("Dashboard") == true ? "active" : "")">
+                            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="@Url.Action("Index","Notification")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notification" ? "active" : "")">
+                            <i class="bi bi-bell"></i><span>Notifications</span>
+                        </a>
+                    </li>
+
+                    <li class="sidebar-menu-label">EQUIPMENT</li>
+                    <li>
+                        <a href="@Url.Action("Index","Equipment")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Equipment" && ViewContext.RouteData.Values["action"]?.ToString() != "ReplacementCosts" && ViewContext.RouteData.Values["action"]?.ToString() != "AddDamaged" ? "active" : "")">
+                            <i class="bi bi-gear"></i><span>Equipment List</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="@Url.Action("ReplacementCosts","Equipment")" class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "ReplacementCosts" || ViewContext.RouteData.Values["action"]?.ToString() == "AddDamaged" ? "active" : "")">
+                            <i class="bi bi-calculator"></i><span>Replacement Costs</span>
+                        </a>
+                    </li>
+                    @if (!User.IsInRole("Auditor"))
+                    {
+                        <li>
+                            <a href="@Url.Action("Index","Maintenance")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Maintenance" ? "active" : "")">
+                                <i class="bi bi-wrench"></i><span>Maintenance</span>
+                            </a>
+                        </li>
+                    }
+                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Operations Manager"))
+                    {
+                        <li>
+                            <a href="@Url.Action("Index","PriceManagement")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "PriceManagement" ? "active" : "")">
+                                <i class="bi bi-currency-exchange"></i><span>Price Management</span>
+                            </a>
+                        </li>
+                    }
+
+                    @if (!User.IsInRole("Housekeeping Manager"))
+                    {
+                        <li class="sidebar-menu-label">SAFETY</li>
+                        <li>
+                            <a href="@Url.Action("Index","Inspection")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Inspection" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                                <i class="bi bi-clipboard-check"></i><span>Inspections</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="@Url.Action("DueInspections","Inspection")" class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "DueInspections" ? "active" : "")">
+                                <i class="bi bi-calendar-event"></i><span>Due Inspections</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="@Url.Action("SafetyDashboard","Inspection")" class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "SafetyDashboard" ? "active" : "")">
+                                <i class="bi bi-shield-check"></i><span>Safety Equipment</span>
+                            </a>
+                        </li>
+                    }
+                    <li>
+                        <a href="@Url.Action("Index","Incident")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Incident" ? "active" : "")">
+                            <i class="bi bi-exclamation-triangle"></i><span>Incidents</span>
+                        </a>
+                    </li>
+
+                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Operations Manager") || User.IsInRole("Safety Officer") || User.IsInRole("General Manager") || User.IsInRole("Auditor"))
+                    {
+                        <li class="sidebar-menu-label">COMPLIANCE</li>
+                        <li>
+                            <a href="@Url.Action("Index","Compliance")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Compliance" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                                <i class="bi bi-file-earmark-check"></i><span>Requirements</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="@Url.Action("Certificates","Compliance")" class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Certificates" ? "active" : "")">
+                                <i class="bi bi-award"></i><span>Certificates</span>
+                            </a>
+                        </li>
+                    }
+
+                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin") || User.IsInRole("Auditor") || User.IsInRole("General Manager"))
+                    {
+                        <li class="sidebar-menu-label">REPORTS</li>
+                        <li>
+                            <a href="@Url.Action("Index","Audit")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Audit" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                                <i class="bi bi-journal-text"></i><span>Audit Log</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="@Url.Action("Reports","Audit")" class="sidebar-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Reports" ? "active" : "")">
+                                <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+                            </a>
+                        </li>
+                    }
+
+                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                    {
+                        <li class="sidebar-menu-label">ADMIN</li>
+                        <li>
+                            <a href="@Url.Action("Index","Account")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Account" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                                <i class="bi bi-people"></i><span>User Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="@Url.Action("Index","Archive")" class="sidebar-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Archive" ? "active" : "")">
+                                <i class="bi bi-archive"></i><span>Archive</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <!-- Sidebar Footer / User -->
+            <div class="sidebar-footer">
+                <div class="sidebar-user-info">
+                    <i class="bi bi-person-circle sidebar-user-avatar"></i>
+                    <div class="sidebar-user-details">
+                        <div class="sidebar-user-name">@User.FindFirst("FullName")?.Value</div>
+                        <div class="sidebar-user-role">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</div>
+                    </div>
+                </div>
+                <div class="sidebar-user-actions">
+                    @if (User.IsInRole("Super Admin") || User.IsInRole("Admin"))
+                    {
+                        <a href="@Url.Action("Register","Account")" class="sidebar-action-btn" title="Add User"><i class="bi bi-person-plus"></i></a>
+                    }
+                    <a href="@Url.Action("Settings","Account")" class="sidebar-action-btn" title="Settings"><i class="bi bi-gear"></i></a>
+                    <a href="@Url.Action("Index","Notification")" class="sidebar-action-btn position-relative" title="Notifications" id="notificationBell">
+                        <i class="bi bi-bell"></i>
+                        <span class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle d-none" id="notifCount" style="font-size:.6rem;"></span>
+                    </a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="sidebar-action-btn" title="Logout"><i class="bi bi-box-arrow-right"></i></button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sidebar Backdrop (mobile) -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <!-- Top bar (mobile toggle + breadcrumb area) -->
+        <div class="main-wrapper" id="mainWrapper">
+            <header class="topbar">
+                <button class="sidebar-toggle" id="sidebarToggle" type="button">
+                    <i class="bi bi-list"></i>
+                </button>
+                <div class="topbar-right d-flex align-items-center gap-3">
+                    <span class="text-muted small d-none d-md-inline" style="font-weight:500;"><i class="bi bi-calendar3 me-1"></i>@DateTime.Now.ToString("ddd, MMM dd, yyyy")</span>
+                </div>
+            </header>
+
+            <!-- Breadcrumb -->
+            @{
+                var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+                var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+                var pageTitle = ViewData["Title"]?.ToString() ?? act;
+            }
+            <nav class="breadcrumb-bar" aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="@Url.Action("Dashboard","Home")"><i class="bi bi-house-door"></i></a></li>
+                    @if (ctrl != "Home")
+                    {
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", ctrl)">@ctrl</a></li>
+                    }
+                    <li class="breadcrumb-item active" aria-current="page">@pageTitle</li>
+                </ol>
+            </nav>
+
+            <main class="main-content">
+                <!-- #11 Overdue Alerts Banner -->
+                <div class="overdue-banner" id="overdueBanner">
+                    <i class="bi bi-exclamation-triangle-fill" style="font-size:1.1rem;color:#b45309;"></i>
+                    <strong>Attention:</strong>
+                    <span id="overdueBannerText"></span>
+                    <div class="ms-auto d-flex gap-2" id="overdueBannerLinks"></div>
+                    <button class="btn-close" style="font-size:.6rem;" onclick="document.getElementById('overdueBanner').classList.remove('show')"></button>
+                </div>
+                @RenderBody()
+            </main>
+
+            <!-- Toast Container -->
+            <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:1090;">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="toast align-items-center text-bg-success border-0 show" role="alert" data-bs-autohide="true" data-bs-delay="5000">
+                        <div class="d-flex">
+                            <div class="toast-body"><i class="bi bi-check-circle me-1"></i> @TempData["Success"]</div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                }
+                @if (TempData["Info"] != null)
+                {
+                    <div class="toast align-items-center text-bg-info border-0 show" role="alert" data-bs-autohide="true" data-bs-delay="5000">
+                        <div class="d-flex">
+                            <div class="toast-body"><i class="bi bi-info-circle me-1"></i> @TempData["Info"]</div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="toast align-items-center text-bg-danger border-0 show" role="alert" data-bs-autohide="false">
+                        <div class="d-flex">
+                            <div class="toast-body"><i class="bi bi-x-circle me-1"></i> @TempData["Error"]</div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <main>
+            @RenderBody()
+        </main>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            var sidebar = document.getElementById('sidebar');
+            var mainWrapper = document.getElementById('mainWrapper');
+            var backdrop = document.getElementById('sidebarBackdrop');
+            var toggle = document.getElementById('sidebarToggle');
+            var mobileBreak = 991;
+
+            function isMobile() { return window.innerWidth <= mobileBreak; }
+
+            toggle?.addEventListener('click', function () {
+                if (isMobile()) {
+                    sidebar?.classList.toggle('show');
+                    backdrop?.classList.toggle('show');
+                    document.body.classList.toggle('sidebar-open');
+                } else {
+                    sidebar?.classList.toggle('collapsed');
+                    mainWrapper?.classList.toggle('expanded');
+                }
+            });
+
+            backdrop?.addEventListener('click', function () {
+                sidebar?.classList.remove('show');
+                backdrop?.classList.remove('show');
+                document.body.classList.remove('sidebar-open');
+            });
+
+            // Close sidebar on nav link click (mobile)
+            document.querySelectorAll('.sidebar-link').forEach(function (link) {
+                link.addEventListener('click', function () {
+                    if (isMobile()) {
+                        sidebar?.classList.remove('show');
+                        backdrop?.classList.remove('show');
+                        document.body.classList.remove('sidebar-open');
+                    }
+                });
+            });
+
+            // Handle window resize
+            window.addEventListener('resize', function () {
+                if (!isMobile()) {
+                    sidebar?.classList.remove('show');
+                    backdrop?.classList.remove('show');
+                    document.body.classList.remove('sidebar-open');
+                }
+            });
+
+            // Sidebar Search Filter
+            var searchInput = document.getElementById('sidebarSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', function () {
+                    var query = this.value.toLowerCase().trim();
+                    var menu = document.getElementById('sidebarMenu');
+                    if (!menu) return;
+                    var items = menu.querySelectorAll('li');
+                    items.forEach(function (li) {
+                        if (li.classList.contains('sidebar-menu-label')) {
+                            li.style.display = query ? 'none' : '';
+                        } else {
+                            var link = li.querySelector('.sidebar-link');
+                            if (link) {
+                                var text = link.textContent.toLowerCase();
+                                li.style.display = text.includes(query) ? '' : 'none';
+                            }
+                        }
+                    });
+                    // Show group labels if any child is visible
+                    if (query) {
+                        var labels = menu.querySelectorAll('.sidebar-menu-label');
+                        labels.forEach(function (label) {
+                            var next = label.nextElementSibling;
+                            var hasVisible = false;
+                            while (next && !next.classList.contains('sidebar-menu-label')) {
+                                if (next.style.display !== 'none') hasVisible = true;
+                                next = next.nextElementSibling;
+                            }
+                            label.style.display = hasVisible ? '' : 'none';
+                        });
+                    }
+                });
+            }
+
+            // Initialize Bootstrap toasts
+            document.querySelectorAll('.toast.show').forEach(function (el) {
+                new bootstrap.Toast(el).show();
+            });
+
+            // #11 Overdue Alerts Banner
+            (function loadOverdueAlerts() {
+                fetch('/Home/GetOverdueAlerts')
+                    .then(function(r) { return r.json(); })
+                    .then(function(d) {
+                        var parts = [];
+                        var links = '';
+                        if (d.overdueMaintenance > 0) {
+                            parts.push(d.overdueMaintenance + ' overdue maintenance');
+                            links += '<a href="/Maintenance/Index?status=Scheduled" class="btn-banner"><i class="bi bi-wrench"></i> View</a>';
+                        }
+                        if (d.overdueInspections > 0) {
+                            parts.push(d.overdueInspections + ' overdue inspections');
+                            links += '<a href="/Inspection/DueInspections" class="btn-banner"><i class="bi bi-clipboard-check"></i> View</a>';
+                        }
+                        if (d.openCritical > 0) {
+                            parts.push(d.openCritical + ' critical/major incidents');
+                            links += '<a href="/Incident/Index?severity=Critical" class="btn-banner"><i class="bi bi-exclamation-triangle"></i> View</a>';
+                        }
+                        if (parts.length > 0) {
+                            document.getElementById('overdueBannerText').textContent = parts.join(' · ');
+                            document.getElementById('overdueBannerLinks').innerHTML = links;
+                            document.getElementById('overdueBanner').classList.add('show');
+                        }
+                    })
+                    .catch(function() {});
+            })();
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
